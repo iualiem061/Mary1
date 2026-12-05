@@ -129,7 +129,7 @@ export default function Home() {
   const [splitTunnel, setSplitTunnel] = useState(true);
   const [autoUpdate, setAutoUpdate] = useState(true);
 
-  // زمین بازی Liquid Glass
+  // زمین بازی ظاهر
   const [blur, setBlur] = useState(24);
   const [squircle, setSquircle] = useState("round");
   const [refraction, setRefraction] = useState(true);
@@ -181,7 +181,7 @@ export default function Home() {
             aria-label="نوار بالا"
             items={[
               [{ label: "خانه", icon: <IconHome />, onSelect: () => scrollTo("engines") }],
-              <ToolbarTitle title="FX VPN" subtitle="Liquid Glass · اندروید" />,
+              <ToolbarTitle title="FX VPN" subtitle="FX Studio · اندروید" />,
               "spacer",
               [{ label: "موتورها", onSelect: () => scrollTo("engines") }, { label: "امکانات", onSelect: () => scrollTo("features") }],
               <Menu
@@ -200,7 +200,7 @@ export default function Home() {
           <h1 className="hero-title">FX VPN</h1>
           <p className="hero-sub">
             کلاینت VPN اندروید، فارسی و راست‌به‌چپ — چند موتور اتصال در یک برنامه، با رابط کاربری
-            <span className="hero-badge"> Liquid Glass</span>: شیشه مات، لبه‌های نورانی و اکسنت آبی، روی سرمه‌ای عمیق.
+            <span className="hero-badge"> FX Studio</span>: چیدمان تمیز با نوار پایین، سطوح روشن و دقیق، دکمه اتصال بزرگ و حرکت فنری.
           </p>
           <div className="hero-ctas">
             <Button variant="filled" icon={<IconShield />} onClick={() => setDownloadOpen(true)}>
@@ -312,10 +312,10 @@ export default function Home() {
         <img className="band-backdrop" data-glisse-backdrop="" src="/aurora.jpg" alt="" />
         <section className="section" id="playground">
           <div className="section-head">
-            <span className="section-eyebrow">زمین بازی شیشه</span>
-            <h2 className="section-title">Liquid Glass را خودتان تنظیم کنید</h2>
+            <span className="section-eyebrow">زمین بازی طراحی</span>
+            <h2 className="section-title">ظاهر برنامه را خودتان تنظیم کنید</h2>
             <p className="section-sub">
-              ماتی شیشه، شکل گوشه‌ها و انکسار نور همان چیزهایی هستند که در اپ قابل تنظیم‌اند — این‌جا زنده امتحان‌شان کنید.
+              پوسته، رنگ، شکل گوشه‌ها و حالت نمایش همان چیزهایی هستند که در اپ قابل تنظیم‌اند — این‌جا زنده امتحان‌شان کنید.
             </p>
           </div>
           <div
