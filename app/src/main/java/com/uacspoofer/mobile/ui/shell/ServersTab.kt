@@ -349,10 +349,7 @@ internal fun ServersTab(
                         val on = t == tab
                         Row(
                             Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (on) Brush.horizontalGradient(listOf(sx.accent.copy(alpha = 0.20f), sx.accent2.copy(alpha = 0.10f)))
-                                    else androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent))
-                                )
+                                .background(if (on) sx.accent.copy(alpha = if (sx.light) 0.12f else 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
                                 .sxClick { tab = t }.padding(vertical = 10.dp, horizontal = 2.dp),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                         ) {

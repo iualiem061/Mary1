@@ -2,8 +2,14 @@ package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +35,7 @@ import com.uacspoofer.mobile.ui.rememberWideShell
  */
 enum class Route {
     // Shell pages
-    LOCATIONS, SERVERS, PERSONALIZE, SETTINGS, AUTO_SETTINGS,
+    LOCATIONS, SERVERS, PERSONALIZE, SETTINGS, AUTO_SETTINGS, GUIDE,
     // Engine pages
     XRAY_SETTINGS, POW_SETTINGS, TOR_SETTINGS, DIRECT_SETTINGS, FIREFOX, WIREGUARD, PROTON_SIGN_IN,
     TOR_COUNTRIES, POW_COUNTRIES, FOXY_COUNTRIES, GEPH, GEPH_COUNTRIES, FLUX, CLEAN_IP, GAME_DNS,
@@ -81,6 +87,7 @@ internal fun RouteHost(
             // One screen for every way in (home location card, servers button, profile).
             Route.LOCATIONS, Route.SERVERS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding)
             Route.PERSONALIZE -> PersonalizeScreen(onBack = onBack, contentPadding = pagePadding)
+            Route.GUIDE -> GuidePage(onBack = onBack, onOpen = onOpen, topInset = topInset, bottomInset = bottomInset)
             Route.SETTINGS -> com.uacspoofer.mobile.ui.SettingsScreen(onBack = onBack, onOpen = onOpen)
             Route.AUTO_SETTINGS -> AutoSettingsPage(onBack = onBack)
             Route.SUPPORT -> SupportPage(onBack = onBack, onOpen = onOpen)
@@ -154,4 +161,22 @@ internal fun currentEngineMode(): EngineMode {
     val context = LocalContext.current
     val mode by remember(context) { com.uacspoofer.mobile.engine.EngineModeStore.get(context) }.mode.collectAsStateWithLifecycle()
     return mode
+}
+
+/** The guide as a full-screen page over the shell: a compact back row, then the guide body. */
+@Composable
+private fun GuidePage(onBack: () -> Unit, onOpen: (Route) -> Unit, topInset: androidx.compose.ui.unit.Dp, bottomInset: androidx.compose.ui.unit.Dp) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topInset + 6.dp)) {
+            RoundIconButtonFlat(
+                androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack,
+                onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت",
+            )
+        }
+        GuideTab(
+            onOpen = onOpen,
+            onOpenEngines = { onOpen(Route.AUTO_SETTINGS) },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = bottomInset + 24.dp),
+        )
+    }
 }

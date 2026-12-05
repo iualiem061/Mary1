@@ -1,7 +1,8 @@
 package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -66,8 +67,8 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Shared building blocks for every full-screen page of the app (settings, engine settings,
- * tools, support, guide). FX Vision anatomy: large collapsing titles, thick glass slabs and
- * the brand gradient for every active control.
+ * tools, support, guide). FX Studio anatomy: a large collapsing title, clean tonal cards and
+ * one filled accent button per page; every transition rides a spring.
  */
 
 /**
@@ -110,15 +111,15 @@ private fun CollapsingHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val sx = LocalSx.current
-    val dur = if (sx.anim == AnimLevel.OFF) 0 else 200
+    val anim = sx.anim != AnimLevel.OFF
     Box(modifier.fillMaxWidth().height(if (subtitle.isNullOrBlank()) 64.dp else 78.dp)) {
         AnimatedContent(
             targetState = collapsed,
             transitionSpec = {
                 if (targetState) {
-                    (slideInVertically(tween(dur)) { -it } + fadeIn(tween(dur))) togetherWith fadeOut(tween(dur / 2))
+                    (slideInVertically(FxMotion.standard(anim)) { -it } + fadeIn(FxMotion.effects(anim))) togetherWith fadeOut(FxMotion.effects(anim))
                 } else {
-                    fadeIn(tween(dur / 2)) togetherWith (slideOutVertically(tween(dur)) { -it } + fadeOut(tween(dur)))
+                    fadeIn(FxMotion.effects(anim)) togetherWith (slideOutVertically(FxMotion.standard(anim)) { -it } + fadeOut(FxMotion.effects(anim)))
                 }
             },
             label = "collapse",
@@ -257,12 +258,12 @@ internal fun SButton(
             .clip(shape)
             .then(
                 if (primary && enabled) Modifier
-                    .shadow(10.dp, shape, ambientColor = base.copy(alpha = 0.35f), spotColor = base.copy(alpha = 0.50f))
-                    .background(Brush.horizontalGradient(listOf(base, lerp(base, sx.accent2, if (color == null) 0.5f else 0f))))
+                    .shadow(6.dp, shape, ambientColor = base.copy(alpha = 0.30f), spotColor = base.copy(alpha = 0.42f))
+                    .background(base)
                 else Modifier
-                    .background(if (enabled) base.copy(alpha = 0.12f) else sx.glassFillHigh)
+                    .background(if (enabled) base.copy(alpha = if (sx.light) 0.10f else 0.14f) else sx.glassFillHigh)
             )
-            .then(if (!primary && enabled) Modifier.border(1.dp, sx.hairline.copy(alpha = 0.8f), shape) else Modifier)
+            .then(if (!primary && enabled) Modifier.border(1.dp, sx.hairline, shape) else Modifier)
             .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
             .defaultMinSize(minHeight = 52.dp)
             .padding(horizontal = 22.dp, vertical = 13.dp),
@@ -346,24 +347,17 @@ internal fun SField(
     }
 }
 
-/** Segmented control (two to five options): the active option rides a brand-gradient pill. */
+/** Segmented control (two to five options): the active option rides a filled accent pill. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val sx = LocalSx.current
     val shape = RoundedCornerShape(50)
-    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.glassFill).border(1.dp, sx.hairline.copy(alpha = 0.8f), shape).padding(4.dp)) {
+    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.glassFillHigh).border(1.dp, sx.hairline, shape).padding(4.dp)) {
         options.forEach { o ->
             val on = o == selected
             Box(
                 Modifier.weight(1f).clip(shape)
-                    .background(
-                        when {
-                            on && sx.light -> Brush.linearGradient(listOf(Color.White, Color.White))
-                            on -> Brush.horizontalGradient(listOf(sx.accent.copy(alpha = 0.85f), sx.accent2.copy(alpha = 0.55f)))
-                            else -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-                        }
-                    )
-                    .then(if (on) Modifier.border(1.dp, sx.specular.copy(alpha = 0.5f), shape) else Modifier)
+                    .background(if (on) sx.accent else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
                     .sxClick { onSelect(o) }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -390,10 +384,10 @@ internal fun SRadioRow(title: String, subtitle: String?, selected: Boolean, onCl
     }
 }
 
-/** Small coloured tag ("متصل", "پیشنهادی") on a glass capsule. */
+/** Small coloured tag ("متصل", "پیشنهادی") on a tonal capsule. */
 @Composable
 internal fun STag(text: String, color: Color = LocalSx.current.accent) {
-    Box(Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = if (color == LocalSx.current.accent && !LocalSx.current.light) 0.18f else 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         SText(text, size = 11.sp, color = color, weight = FontWeight.SemiBold)
     }
 }

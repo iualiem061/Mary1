@@ -96,11 +96,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * FX Vision home: a console stage instead of the old hero-and-list. Under a slim brand strip
- * sits the connection orb (the one control that matters), then a single stat slab (session,
- * engine, data), the location slab, a horizontally scrolling strip of shortcuts and a bento
- * grid of the optional cards. Every card collects only what it shows, so a ticking value (the
- * session clock, a ping) recomposes one Text, never the list.
+ * FX Studio home: brand strip, the big connect button as the hero, then the location card,
+ * the three stat tiles, a shortcut strip and the bento grid. Every card collects only what it
+ * shows, so a ticking value (the session clock, a ping) recomposes one Text, never the list.
  */
 @Composable
 fun HomeTab(
@@ -126,10 +124,10 @@ fun HomeTab(
     ) {
         item(key = "header", contentType = "header") { HomeHeader(state) }
         item(key = "orb", contentType = "orb") { OrbStage(state, location, onPrimary) }
-        item(key = "stats", contentType = "stats") { StatSlab(state, location, onOpenEngines) }
         if (HomeCard.LOCATION in cards) {
             item(key = "location", contentType = "location") { LocationSlab(state, location, onOpenLocations) }
         }
+        item(key = "stats", contentType = "stats") { StatSlab(state, location, onOpenEngines) }
         if (HomeCard.SHORTCUTS in cards) {
             item(key = "shortcuts", contentType = "shortcuts") { QuickStrip(onConnect) }
         }
@@ -160,7 +158,7 @@ fun HomeTab(
 
 // ---------------------------------------------------------------- header + stage
 
-/** Slim brand strip: lens, wordmark, live state pill and the theme switch. */
+/** Slim brand strip: the fox emblem, wordmark, live state pill and the theme switch. */
 @Composable
 private fun HomeHeader(state: ConnectionState) {
     val sx = LocalSx.current
@@ -168,10 +166,10 @@ private fun HomeHeader(state: ConnectionState) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Image(
             painterResource(R.drawable.brand_logo), null,
-            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, sx.hairline.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)),
         )
         Spacer(Modifier.width(10.dp))
-        SText("FX VPN", size = 16.sp, weight = FontWeight.Bold)
+        SText("FX VPN", size = 17.sp, weight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         StatePill(state)
         Spacer(Modifier.width(8.dp))
@@ -196,7 +194,7 @@ private fun StatePill(state: ConnectionState) {
         else -> sx.bad to "محافظت نشده"
     }
     Row(
-        Modifier.clip(RoundedCornerShape(50)).background(dot.copy(alpha = 0.13f)).border(1.dp, dot.copy(alpha = 0.30f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+        Modifier.clip(RoundedCornerShape(50)).background(dot.copy(alpha = if (sx.light) 0.10f else 0.15f)).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(7.dp).background(dot, CircleShape))
@@ -205,15 +203,15 @@ private fun StatePill(state: ConnectionState) {
     }
 }
 
-/** The connection stage: the orb with its ring, the state headline and the connecting detail. */
+/** The hero stage: the big connect button, the state headline and the connecting detail. */
 @Composable
 private fun OrbStage(state: ConnectionState, location: CurrentLocation, onPrimary: () -> Unit) {
     val sx = LocalSx.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val orb = (maxWidth * 0.46f).coerceIn(150.dp, 196.dp)
+        val orb = (maxWidth * 0.44f).coerceIn(160.dp, 200.dp)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             FxOrb(state = state, diameter = orb, onClick = onPrimary)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             when (state) {
                 ConnectionState.CONNECTED -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Lock, null, tint = sx.good, modifier = Modifier.size(17.dp))
@@ -322,11 +320,10 @@ internal fun engineName(engine: EngineMode): String {
 
 // ---------------------------------------------------------------- stat slab
 
-/** One slab, three cells: the running session, the engine in use, today's data. */
+/** Three equal tiles: the running session, the engine in use, today's data. */
 @Composable
 private fun StatSlab(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
     val context = LocalContext.current
-    val sx = LocalSx.current
     val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
     val today by remember { derivedStateOf { usage.firstOrNull { it.epochDay == com.uacspoofer.mobile.vpn.DailyTrafficStore.today() }?.totalBytes ?: 0L } }
     val (v, u) = formatBytesFa(today)
@@ -334,27 +331,27 @@ private fun StatSlab(state: ConnectionState, location: CurrentLocation, onOpenEn
     val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
     val engine = location.engine
     val base = if (auto.enabled && !live) "Auto" else engineName(engine)
-    Row(Modifier.fillMaxWidth().sxCard(sx), verticalAlignment = Alignment.CenterVertically) {
-        StatCell(label = "جلسه", weight = Modifier.weight(1f)) { SessionClock() }
-        Box(Modifier.width(1.dp).height(34.dp).background(sx.hairline))
-        StatCell(label = "موتور", weight = Modifier.weight(1.15f), onClick = onOpenEngines) {
-            SText(base, size = 14.sp, weight = FontWeight.Bold, ltr = true, maxLines = 1)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatTile(Modifier.weight(1f), label = "جلسه") { SessionClock() }
+        StatTile(Modifier.weight(1.15f), label = "موتور", onClick = onOpenEngines) {
+            SText(base, size = 14.sp, weight = FontWeight.Bold, ltr = true, maxLines = 2)
         }
-        Box(Modifier.width(1.dp).height(34.dp).background(sx.hairline))
-        StatCell(label = "مصرف امروز", weight = Modifier.weight(1f)) {
+        StatTile(Modifier.weight(1f), label = "مصرف امروز") {
             SText("$v $u", size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun RowScope.StatCell(label: String, weight: Modifier, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
+private fun StatTile(weight: Modifier, label: String, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
     val sx = LocalSx.current
     Column(
-        weight.then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).sxClick(onClick) else Modifier).padding(horizontal = 12.dp, vertical = 12.dp),
+        weight.then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
+            .sxCard(sx, RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SText(label, size = 10.5.sp, color = sx.textFaint, weight = FontWeight.Medium)
+        SText(label, size = 10.5.sp, color = sx.textFaint, weight = FontWeight.Medium, maxLines = 1)
         Spacer(Modifier.height(4.dp))
         value()
     }
@@ -367,7 +364,7 @@ private fun placeLabel(code: String, city: String?): String {
     return if (!city.isNullOrBlank() && country.isNotEmpty()) "$country - $city" else country
 }
 
-/** The location slab: the big selector. Accent-framed while a session runs. */
+/** The location card: the big selector. Accent-tinted while a session runs. */
 @Composable
 private fun LocationSlab(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
     val sx = LocalSx.current
@@ -397,7 +394,7 @@ private fun LocationSlab(state: ConnectionState, location: CurrentLocation, onOp
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (smart) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(sx.accent.copy(alpha = 0.13f)).border(1.dp, sx.accent.copy(alpha = 0.30f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(sx.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(22.dp))
             }
         } else {
@@ -504,14 +501,12 @@ private fun StripTile(
     Row(
         Modifier
             .width(238.dp)
-            .clip(RoundedCornerShape(sx.radius))
-            .background(sx.glassFill)
-            .border(1.dp, if (accent) Brush.horizontalGradient(listOf(sx.accent.copy(alpha = 0.35f), sx.accent.copy(alpha = 0.18f))) else Brush.verticalGradient(listOf(sx.specular, sx.hairline)), RoundedCornerShape(sx.radius))
+            .sxCard(sx, RoundedCornerShape(14.dp))
             .sxClick(onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(sx.accent.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(sx.accent.copy(alpha = if (sx.light) 0.10f else 0.14f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = sx.accent, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(10.dp))
@@ -758,7 +753,7 @@ internal fun RoundIconButtonFlat(
     Box(
         modifier.size(size).clip(RoundedCornerShape(size * 0.35f))
             .background(sx.glassFillHigh)
-            .border(1.dp, sx.hairline.copy(alpha = 0.7f), RoundedCornerShape(size * 0.35f))
+            .border(1.dp, sx.hairline, RoundedCornerShape(size * 0.35f))
             .sxClick(onClick),
         contentAlignment = Alignment.Center,
     ) {

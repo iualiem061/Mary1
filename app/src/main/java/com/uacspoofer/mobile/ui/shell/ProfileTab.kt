@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -87,6 +88,8 @@ internal fun ProfileTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, cont
                 SRow(Icons.Outlined.Settings, "تنظیمات", "ظاهر، اتصال، امنیت و ابزارها") { onOpen(Route.SETTINGS) }
                 RowDivider()
                 SRow(Icons.Outlined.Palette, "شخصی‌سازی", "پوسته، رنگ، دکمه و کارت‌های خانه") { onOpen(Route.PERSONALIZE) }
+                RowDivider()
+                SRow(Icons.AutoMirrored.Outlined.HelpOutline, "راهنما", "آموزش گام‌به‌گام، موتورها و رفع اشکال") { onOpen(Route.GUIDE) }
             }
         }
         item(key = "tools") {
