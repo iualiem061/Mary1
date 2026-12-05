@@ -129,7 +129,7 @@ internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, conten
         GUIDE.associate { s -> (s.key to i).also { i += 1 + s.items.size } }
     }
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item(key = "t") { ScreenTitle("راهنما") }
+        item(key = "t") { ScreenTitle("راهنما", subtitle = "آموزش گام‌به‌گام و رفع اشکال") }
         item(key = "chips") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(GUIDE, key = { it.key }) { s ->

@@ -1,5 +1,12 @@
 package com.uacspoofer.mobile.ui.shell
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +42,9 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,10 +66,14 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Shared building blocks for every full-screen page of the app (settings, engine settings,
- * tools, support, guide). Same palette, radius and type as the home tab.
+ * tools, support, guide). FX Vision anatomy: large collapsing titles, thick glass slabs and
+ * the brand gradient for every active control.
  */
 
-/** Page with a back arrow, a title and a scrolling body. Draws its own status/nav bar padding. */
+/**
+ * Page with a large title that collapses into a compact bar as the body scrolls, and a
+ * scrolling body. Draws its own status/nav bar padding.
+ */
 @Composable
 internal fun SubPage(
     title: String,
@@ -70,11 +84,11 @@ internal fun SubPage(
     spacing: Dp = 12.dp,
     content: LazyListScope.() -> Unit,
 ) {
-    val sx = LocalSx.current
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val collapsed by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 } }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack, subtitle, Modifier.padding(top = top), actions)
+        CollapsingHeader(title, subtitle, collapsed, onBack, Modifier.padding(top = top), actions)
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -85,7 +99,59 @@ internal fun SubPage(
     }
 }
 
-/** Header row used by [SubPage] and by pages that lay out their own body. */
+/** Large title when open, compact title bar once the user scrolls into the content. */
+@Composable
+private fun CollapsingHeader(
+    title: String,
+    subtitle: String?,
+    collapsed: Boolean,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val sx = LocalSx.current
+    val dur = if (sx.anim == AnimLevel.OFF) 0 else 200
+    Box(modifier.fillMaxWidth().height(if (subtitle.isNullOrBlank()) 64.dp else 78.dp)) {
+        AnimatedContent(
+            targetState = collapsed,
+            transitionSpec = {
+                if (targetState) {
+                    (slideInVertically(tween(dur)) { -it } + fadeIn(tween(dur))) togetherWith fadeOut(tween(dur / 2))
+                } else {
+                    fadeIn(tween(dur / 2)) togetherWith (slideOutVertically(tween(dur)) { -it } + fadeOut(tween(dur)))
+                }
+            },
+            label = "collapse",
+        ) { small ->
+            if (small) {
+                Row(
+                    Modifier.fillMaxSize().padding(start = 6.dp, end = 10.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
+                    Spacer(Modifier.width(10.dp))
+                    SText(title, size = 17.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxSize().padding(start = 6.dp, end = 10.dp, top = 8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        SText(title, size = 26.sp, weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+                }
+            }
+        }
+    }
+}
+
+/** Header row for pages that lay out their own body. */
 @Composable
 internal fun PageHeader(
     title: String,
@@ -99,23 +165,23 @@ internal fun PageHeader(
         modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت")
-        Spacer(Modifier.width(2.dp))
+        RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(title, size = 20.sp, weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            SText(title, size = 22.sp, weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
-/** A titled card holding rows separated by hairlines. */
+/** A titled slab holding rows separated by hairlines. */
 @Composable
 internal fun SGroup(title: String? = null, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val sx = LocalSx.current
     Column(modifier.fillMaxWidth()) {
         if (title != null) {
-            SText(title, size = 14.sp, weight = FontWeight.Bold, color = sx.textDim, modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp, top = 6.dp))
+            SectionTitle(title)
         }
         Column(Modifier.fillMaxWidth().sxCard(sx), content = content)
         if (footer != null) {
@@ -141,16 +207,16 @@ internal fun SRow(
     Row(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
-            .defaultMinSize(minHeight = 60.dp)
+            .defaultMinSize(minHeight = 64.dp)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            IconBox(icon, size = 38.dp, tint = tint)
-            Spacer(Modifier.width(12.dp))
+            IconBox(icon, size = 40.dp, tint = tint)
+            Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
-            SText(title, size = 15.sp, weight = FontWeight.SemiBold, maxLines = 2, ltr = titleLtr)
+            SText(title, size = 15.5.sp, weight = FontWeight.SemiBold, maxLines = 2, ltr = titleLtr)
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = subtitleColor, maxLines = 3)
         }
         if (trailing != null) {
@@ -169,7 +235,7 @@ internal fun SToggleRow(icon: ImageVector?, title: String, subtitle: String?, ch
 
 /** Hairline inset to line up with the row text. */
 @Composable
-internal fun RowDivider(inset: Dp = 64.dp) {
+internal fun RowDivider(inset: Dp = 68.dp) {
     Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f)))
 }
 
@@ -185,21 +251,21 @@ internal fun SButton(
 ) {
     val sx = LocalSx.current
     val base = color ?: sx.accent
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(24.dp)
     Row(
         modifier
             .clip(shape)
             .then(
                 if (primary && enabled) Modifier
-                    .shadow(8.dp, shape, ambientColor = base.copy(alpha = 0.35f), spotColor = base.copy(alpha = 0.45f))
-                    .background(Brush.verticalGradient(listOf(base, lerp(base, Color.Black, 0.16f))))
+                    .shadow(10.dp, shape, ambientColor = base.copy(alpha = 0.35f), spotColor = base.copy(alpha = 0.50f))
+                    .background(Brush.horizontalGradient(listOf(base, lerp(base, sx.accent2, if (color == null) 0.5f else 0f))))
                 else Modifier
                     .background(if (enabled) base.copy(alpha = 0.12f) else sx.glassFillHigh)
             )
             .then(if (!primary && enabled) Modifier.border(1.dp, sx.hairline.copy(alpha = 0.8f), shape) else Modifier)
             .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
-            .defaultMinSize(minHeight = 48.dp)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(horizontal = 22.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -207,7 +273,7 @@ internal fun SButton(
             Icon(icon, null, tint = fgColor(sx, primary, enabled, color), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        SText(text, size = 14.5.sp, weight = FontWeight.Bold, color = fgColor(sx, primary, enabled, color))
+        SText(text, size = 15.sp, weight = FontWeight.Bold, color = fgColor(sx, primary, enabled, color))
     }
 }
 
@@ -217,7 +283,7 @@ private fun fgColor(sx: SxColors, primary: Boolean, enabled: Boolean, color: Col
     else -> sx.accent
 }
 
-/** Soft notice card (info, success, warning) on tinted glass. */
+/** Soft notice slab (info, success, warning) on tinted glass. */
 @Composable
 internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = LocalSx.current.accent, icon: ImageVector = Icons.Outlined.Info) {
     val sx = LocalSx.current
@@ -235,7 +301,7 @@ internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = Lo
     }
 }
 
-/** Flat text field in the card style. */
+/** Flat text field in the slab style. */
 @Composable
 internal fun SField(
     value: String,
@@ -245,11 +311,11 @@ internal fun SField(
     singleLine: Boolean = true,
     ltr: Boolean = false,
     number: Boolean = false,
-    minHeight: Dp = 48.dp,
+    minHeight: Dp = 52.dp,
     password: Boolean = false,
 ) {
     val sx = LocalSx.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier.fillMaxWidth().clip(shape).background(sx.glassFillHigh)
             .border(1.dp, sx.hairline.copy(alpha = 0.8f), shape)
@@ -280,7 +346,7 @@ internal fun SField(
     }
 }
 
-/** Segmented control (two to five options), iOS capsule on glass. */
+/** Segmented control (two to five options): the active option rides a brand-gradient pill. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val sx = LocalSx.current
@@ -292,16 +358,16 @@ internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String,
                 Modifier.weight(1f).clip(shape)
                     .background(
                         when {
-                            on && sx.light -> Color.White
-                            on -> Color.White.copy(alpha = 0.16f)
-                            else -> Color.Transparent
+                            on && sx.light -> Brush.linearGradient(listOf(Color.White, Color.White))
+                            on -> Brush.horizontalGradient(listOf(sx.accent.copy(alpha = 0.85f), sx.accent2.copy(alpha = 0.55f)))
+                            else -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                         }
                     )
                     .then(if (on) Modifier.border(1.dp, sx.specular.copy(alpha = 0.5f), shape) else Modifier)
                     .sxClick { onSelect(o) }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                SText(label(o), size = 13.5.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.accent else sx.textDim)
+                SText(label(o), size = 13.5.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.onAccent else sx.textDim)
             }
         }
     }
@@ -318,7 +384,7 @@ internal fun SRadioRow(title: String, subtitle: String?, selected: Boolean, onCl
         ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(sx.accent)) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(title, size = 15.sp, weight = FontWeight.SemiBold)
+            SText(title, size = 15.5.sp, weight = FontWeight.SemiBold)
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 3)
         }
     }

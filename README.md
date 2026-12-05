@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="android">
   <img src="https://img.shields.io/badge/ABI-arm64--v8a%20%7C%20armeabi--v7a-555" alt="abi">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license"></a>
-  <img src="https://img.shields.io/badge/design-Liquid%20Glass-64D2FF" alt="design">
+  <img src="https://img.shields.io/badge/design-FX%20Vision%20·%20Glass%20Rail-64D2FF" alt="design">
 </p>
 
 ---
@@ -18,7 +18,7 @@
 
 ## فارسی
 
-**FX VPN** یک کلاینت VPN اندروید، فارسی و راست‌به‌چپ است که چند موتور اتصال را در یک برنامه جمع کرده و خودش بهترین راه را برای شبکه‌ی شما پیدا می‌کند. رابط کاربری با زبان طراحی **Liquid Glass** بازطراحی شده: شیشه‌های مات و شفاف، لبه‌های نورانی و اکسنت آبی، روی پس‌زمینه‌ی سرمه‌ای عمیق.
+**FX VPN** یک کلاینت VPN اندروید، فارسی و راست‌به‌چپ است که چند موتور اتصال را در یک برنامه جمع کرده و خودش بهترین راه را برای شبکه‌ی شما پیدا می‌کند. رابط کاربری در نسخه‌ی ۲ با زبان طراحی **FX Vision** از صفر بازطراحی شده: ناوبری با ریل شیشه‌ای عمودی لبه‌ی صفحه (جای نوار پایین)، صفحه‌ی اصلی کنسولی با گویِ اتصال و حلقه‌ی پیشرفت، اسلب‌های شیشه‌ای ضخیم با لبه‌ی نورانی، گرادیان آبی‌فیروزه‌ای برای حالت‌های فعال، پس‌زمینه‌ی مش مداری (شبکه‌ی نقطه‌ای و خط افق) و تیترهای بزرگ جمع‌شونده در همه‌ی صفحات.
 
 ### موتورها
 - **Auto**: موتورها را به ترتیب امتحان می‌کند و راهی را که روی شبکه‌ی شما جواب داده به خاطر می‌سپارد.
@@ -58,7 +58,7 @@ FX VPN یک فورک مستقل با نام، نشان و رابط کاربری 
 
 ## English
 
-**FX VPN** is a Persian-first (RTL) Android VPN client that bundles several connection engines in one app and picks the route that works on your network. The UI is restyled in the **Liquid Glass** design language: frosted translucent surfaces, light-catching rims and an iOS-blue accent over a deep ink-blue background.
+**FX VPN** is a Persian-first (RTL) Android VPN client that bundles several connection engines in one app and picks the route that works on your network. Version 2 rebuilds the whole UI in the **FX Vision** design language: navigation moves into a detached vertical glass rail on the leading edge (no bottom bar), the home screen becomes a connection console with an orb and a progress ring, thick edge-lit glass slabs, a blue-to-cyan brand gradient for active states, an orbital-mesh backdrop (dot grid + horizon) and large collapsing titles on every page.
 
 ### Engines
 - **Auto**: tries engines in order and remembers what worked on your network.

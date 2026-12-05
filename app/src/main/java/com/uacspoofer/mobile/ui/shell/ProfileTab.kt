@@ -58,7 +58,7 @@ internal fun ProfileTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, cont
     val powerFlow = remember(context) { PowerMode.flow(context) }
     val power by powerFlow.collectAsStateWithLifecycle(remember(context) { PowerMode.current(context) })
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "t") { ScreenTitle("پروفایل") }
+        item(key = "t") { ScreenTitle("پروفایل", subtitle = "هویت، داده‌ها و پشتیبانی") }
         item(key = "id") { Column(Modifier.fillMaxWidth().sxCard(sx)) { AppIdentityRow() } }
         item(key = "battery") {
             SGroup("حالت باتری") {

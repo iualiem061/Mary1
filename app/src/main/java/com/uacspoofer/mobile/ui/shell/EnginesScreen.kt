@@ -98,12 +98,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
         ) {
             item(key = "head", contentType = "head") {
                 Column(Modifier.fillMaxWidth()) {
-                    ScreenTitle("موتورها")
-                    SText(
-                        "موتور، راهی است که FX VPN از فیلتر عبور می‌کند. اگر مطمئن نیستید Auto را نگه دارید.",
-                        size = 13.5.sp, color = sx.textDim, maxLines = 3,
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
-                    )
+                    ScreenTitle("موتورها", subtitle = "راه عبور از فیلتر؛ اگر مطمئن نیستید Auto را نگه دارید")
                 }
             }
             item(key = "auto", contentType = "auto") {

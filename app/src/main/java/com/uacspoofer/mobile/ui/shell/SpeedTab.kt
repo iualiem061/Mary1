@@ -96,7 +96,7 @@ fun SpeedTab(contentPadding: PaddingValues) {
     val last = history.firstOrNull { it.provider == provider }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(key = "title") { ScreenTitle("تست سرعت") }
+        item(key = "title") { ScreenTitle("تست سرعت", subtitle = "اندازه‌گیری واقعی مسیر فعلی") }
         item(key = "tabs") {
             Row(Modifier.fillMaxWidth().sxCard(sx).padding(6.dp)) {
                 SpeedProvider.entries.forEach { p ->

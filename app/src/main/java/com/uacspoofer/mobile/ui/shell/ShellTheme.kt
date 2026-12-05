@@ -36,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,6 +77,10 @@ val Vazir = FontFamily(
     Font(R.font.vazirmatn_ui_fd_bold, FontWeight.Bold),
 )
 
+/** FX Vision brand accent pair: iOS blue into cyan, used for lenses and active states. */
+private val FX_BLUE = Color(0xFF0A84FF)
+private val FX_CYAN = Color(0xFF64D2FF)
+
 @Immutable
 data class SxColors(
     val light: Boolean,
@@ -98,13 +104,13 @@ data class SxColors(
     val anim: AnimLevel,
     /** Translucent glass fill for cards and chrome. */
     val glassFill: Color = Color.White.copy(alpha = 0.07f),
-    /** Brighter glass fill for pressed/raised pieces (dock, segmented, disc). */
+    /** Brighter glass fill for pressed/raised pieces (rail, segmented, disc). */
     val glassFillHigh: Color = Color.White.copy(alpha = 0.13f),
     /** Hairline glass border (bottom of the edge light). */
     val hairline: Color = Color.White.copy(alpha = 0.16f),
     /** Top edge of the glass border, where the specular light lands. */
     val specular: Color = Color.White.copy(alpha = 0.25f),
-    /** Aurora glow behind the glass; AMOLED turns it off. */
+    /** Mesh glow behind the glass; AMOLED turns it off. */
     val glow: Boolean = true,
     /** Bottom bar and other chrome. */
     val nav: Color = glassFill,
@@ -115,61 +121,77 @@ data class SxColors(
     val hero: HeroStyle = HeroStyle.ARCS,
     /** User switch for map motion; the power mode still caps it (see [mapMotionFor]). */
     val mapAnim: Boolean = true,
+    /** Second stop of the brand accent gradient (cyan). */
+    val accent2: Color = FX_CYAN,
+    /** Visibility of the orbital-mesh dots, 0..1 (light theme keeps a faint grid too). */
+    val gridAlpha: Float = 0.06f,
 )
 
 val LocalSx = staticCompositionLocalOf { lightColors(ShellPrefs(), AnimLevel.FULL) }
 
+/** Brand gradient used for lenses, active states and the orb ring. */
+fun SxColors.accentGrad(vertical: Boolean = true): Brush = if (vertical) {
+    Brush.verticalGradient(listOf(accent, accent2))
+} else {
+    Brush.horizontalGradient(listOf(accent2, accent))
+}
+
 /**
- * Liquid Glass dark shell: deep ink-navy backdrop, translucent glass surfaces with a lit top
- * edge, iOS-blue accent. AMOLED drops the aurora glow and lowers the glass alphas.
+ * FX Vision dark shell: deep space ink, orbital-mesh backdrop, edge-lit thick glass, iOS-blue
+ * into cyan accents. AMOLED drops the mesh glow and lowers the glass alphas.
  */
 private fun darkColors(p: ShellPrefs, amoled: Boolean, anim: AnimLevel): SxColors {
     val accent = lerp(Color(p.accent), Color.White, 0.12f)
-    val bg = if (amoled) Color(0xFF000000) else Color(0xFF0D1728)
+    val bg = if (amoled) Color(0xFF000000) else Color(0xFF0B1120)
     return SxColors(
-        light = false, bgTop = bg, bgBottom = if (amoled) bg else Color(0xFF060C18),
-        surface = if (amoled) Color(0xFF10141C) else Color(0xFF1A2740),
-        surfaceHigh = if (amoled) Color(0xFF1A1F29) else Color(0xFF24345A),
-        stroke = if (amoled) Color(0xFF1E2430) else Color(0xFF2C3B5C),
-        text = Color(0xFFF1F5FD), textDim = Color(0xFFA9B7D2), textFaint = Color(0xFF6D7B96),
+        light = false, bgTop = bg, bgBottom = if (amoled) bg else Color(0xFF04070D),
+        surface = if (amoled) Color(0xFF10141C) else Color(0xFF121A2E),
+        surfaceHigh = if (amoled) Color(0xFF1A1F29) else Color(0xFF1C2A4C),
+        stroke = if (amoled) Color(0xFF1E2430) else Color(0xFF26375E),
+        text = Color(0xFFF2F6FD), textDim = Color(0xFF9FAEC9), textFaint = Color(0xFF66738C),
         accent = accent, onAccent = Color.White,
         good = Color(0xFF30D158), warn = Color(0xFFFFB020), bad = Color(0xFFFF6961),
-        radius = p.radius.dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
-        glassFill = Color.White.copy(alpha = if (amoled) 0.05f else 0.07f),
-        glassFillHigh = Color.White.copy(alpha = if (amoled) 0.09f else 0.13f),
-        hairline = Color.White.copy(alpha = if (amoled) 0.12f else 0.16f),
-        specular = Color.White.copy(alpha = if (amoled) 0.18f else 0.25f),
+        radius = (p.radius + 4).dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
+        glassFill = Color.White.copy(alpha = if (amoled) 0.05f else 0.08f),
+        glassFillHigh = Color.White.copy(alpha = if (amoled) 0.09f else 0.14f),
+        hairline = Color.White.copy(alpha = if (amoled) 0.12f else 0.18f),
+        specular = Color.White.copy(alpha = if (amoled) 0.18f else 0.30f),
         glow = !amoled,
-        nav = Color.White.copy(alpha = if (amoled) 0.05f else 0.07f),
-        mapSea = if (amoled) Color(0xFF0A1016) else Color(0xFF0E1A2E),
+        nav = Color.White.copy(alpha = if (amoled) 0.05f else 0.08f),
+        mapSea = if (amoled) Color(0xFF0A1016) else Color(0xFF0C1830),
         mapLand = if (amoled) Color(0xFF2A2A30) else Color(0xFF2A3A5A),
         mapBorder = if (amoled) Color(0xFF0A1016) else Color(0xFF182742),
+        accent2 = FX_CYAN,
+        gridAlpha = if (amoled) 0.02f else 0.06f,
     )
 }
 
-/** Liquid Glass light shell: cool daylight backdrop, milk-white glass, same accent. */
+/** FX Vision light shell: cool daylight ink with a frost grid, milk glass, same accent pair. */
 private fun lightColors(p: ShellPrefs, anim: AnimLevel): SxColors {
     val accent = Color(p.accent)
     return SxColors(
-        light = true, bgTop = Color(0xFFF0F3F9), bgBottom = Color(0xFFE7EDF6),
+        light = true, bgTop = Color(0xFFE9EFF7), bgBottom = Color(0xFFD9E3F2),
         surface = Color.White, surfaceHigh = Color(0xFFEDF1F8),
-        stroke = Color(0xFFDCE3EF), text = Color(0xFF111C33), textDim = Color(0xFF586680), textFaint = Color(0xFF939DB3),
+        stroke = Color(0xFFD5DEEE), text = Color(0xFF101B33), textDim = Color(0xFF53627E), textFaint = Color(0xFF8E99B0),
         accent = accent, onAccent = Color.White,
         good = Color(0xFF1F8A4C), warn = Color(0xFFC77700), bad = Color(0xFFC0504D),
-        radius = p.radius.dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
-        glassFill = Color.White.copy(alpha = 0.78f),
-        glassFillHigh = Color.White.copy(alpha = 0.92f),
-        hairline = Color.Black.copy(alpha = 0.10f),
+        radius = (p.radius + 4).dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
+        glassFill = Color.White.copy(alpha = 0.72f),
+        glassFillHigh = Color.White.copy(alpha = 0.90f),
+        hairline = Color.Black.copy(alpha = 0.08f),
         specular = Color.White.copy(alpha = 0.95f),
-        nav = Color.White.copy(alpha = 0.78f),
+        nav = Color.White.copy(alpha = 0.72f),
+        accent2 = FX_CYAN,
+        gridAlpha = 0.05f,
     )
 }
 
 private fun monoColors(p: ShellPrefs, anim: AnimLevel): SxColors = darkColors(p.copy(accent = 0xFFE8E8E8), true, anim).copy(
     accent = Color(0xFFEDEDED), onAccent = Color.Black, good = Color(0xFFDADADA), warn = Color(0xFFBDBDBD), bad = Color(0xFF9E9E9E),
+    accent2 = Color(0xFFF3F3F3),
 )
 
-/** Theme for the shell: ExpressVPN-style palette (light default), RTL, animation budget from settings + power mode. */
+/** Theme for the shell: FX Vision palette (dark default), RTL, animation budget from settings + power mode. */
 @Composable
 fun SimorghShellTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -285,10 +307,19 @@ fun SText(
     )
 }
 
+/**
+ * FX Vision slab: thick edge-lit glass. A translucent fill with a lit top edge, a soft inner
+ * base shade that gives the slab its thickness, and a wider corner radius.
+ */
 fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius), highlight: Boolean = false): Modifier =
     this
-        .then(if (sx.light) Modifier.shadow(2.dp, shape, clip = true, ambientColor = CARD_SHADOW, spotColor = CARD_SHADOW) else Modifier.clip(shape))
+        .then(if (sx.light) Modifier.shadow(3.dp, shape, clip = true, ambientColor = CARD_SHADOW, spotColor = CARD_SHADOW) else Modifier.clip(shape))
         .background(if (highlight) lerp(sx.glassFill, sx.accent, 0.24f) else sx.glassFill)
+        .drawBehind {
+            // Inner base shade: the bottom of the slab reads a little darker, like real thick glass.
+            val sh = if (sx.light) Color.White.copy(alpha = 0.35f) else Color.Black.copy(alpha = 0.22f)
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, sh), startY = size.height * 0.55f, endY = size.height))
+        }
         .border(
             1.dp,
             if (highlight) Brush.verticalGradient(listOf(sx.accent.copy(alpha = 0.55f), sx.accent.copy(alpha = 0.25f)))
@@ -297,19 +328,49 @@ fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius), 
         )
 
 /**
- * Liquid Glass backdrop behind every screen: a deep vertical gradient plus soft accent/cyan
- * aurora glows, which the translucent glass surfaces pick up. AMOLED skips the glow.
+ * FX Vision backdrop behind every screen: a deep ink gradient, a sunrise glow over the top of
+ * the screen, a faint horizon hairline and an orbital dot grid, with a cyan lens flare on the
+ * lower leading edge. AMOLED skips every glow. This replaces the old aurora wash.
  */
-fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawBehind {
+fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawWithCache {
     val w = size.width
     val h = size.height
-    if (w <= 0f || h <= 0f) return@drawBehind
-    drawRect(Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom)))
-    if (sx.glow) {
-        val dim = if (sx.light) 0.5f else 1f
-        drawCircle(Brush.radialGradient(listOf(sx.accent.copy(alpha = 0.16f * dim), Color.Transparent), center = Offset(w * 0.5f, -h * 0.12f), radius = h * 0.75f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF64D2FF).copy(alpha = 0.09f * dim), Color.Transparent), center = Offset(w * 0.12f, h * 0.62f), radius = h * 0.55f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF5E5CE6).copy(alpha = 0.07f * dim), Color.Transparent), center = Offset(w * 0.88f, h * 0.78f), radius = h * 0.5f))
+    val dots = ArrayList<Offset>(256)
+    if (sx.gridAlpha > 0f && w > 0f && h > 0f) {
+        val step = 30.dp.toPx()
+        var y = step
+        while (y < h) {
+            var x = step
+            while (x < w) {
+                dots.add(Offset(x, y))
+                x += step
+            }
+            y += step
+        }
+    }
+    val horizonY = h * 0.42f
+    val horizon = Brush.verticalGradient(
+        listOf(Color.Transparent, sx.hairline.copy(alpha = 0.3f), Color.Transparent),
+        startY = horizonY - 2f, endY = horizonY + 2f,
+    )
+    val sunrise = Brush.radialGradient(
+        listOf(sx.accent.copy(alpha = if (sx.light) 0.10f else 0.20f), Color.Transparent),
+        center = Offset(w * 0.5f, -h * 0.10f), radius = h * 0.85f,
+    )
+    val flare = Brush.radialGradient(
+        listOf(FX_CYAN.copy(alpha = if (sx.light) 0.07f else 0.10f), Color.Transparent),
+        center = Offset(w * 0.10f, h * 0.72f), radius = h * 0.5f,
+    )
+    val dotColor = (if (sx.light) Color(0xFF7E8AA6) else Color(0xFF9FB4E6)).copy(alpha = sx.gridAlpha)
+    onDrawBehind {
+        drawRect(Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom)))
+        if (w <= 0f || h <= 0f) return@onDrawBehind
+        if (sx.glow) {
+            drawRect(sunrise)
+            drawRect(flare)
+            drawRect(horizon)
+        }
+        if (dots.isNotEmpty()) drawPoints(dots, PointMode.Points, dotColor, strokeWidth = 1.6f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
@@ -325,7 +386,7 @@ fun Modifier.sxClick(onClick: () -> Unit): Modifier {
 fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     val sx = LocalSx.current
     val res = remember(code) { CountryFlagResources.drawableFor(code) }
-    val shape = RoundedCornerShape(size * 0.22f)
+    val shape = RoundedCornerShape(size * 0.28f)
     Box(
         modifier.size(width = size * 1.3f, height = size).clip(shape).background(sx.glassFillHigh).border(1.dp, sx.hairline.copy(alpha = 0.6f), shape),
         contentAlignment = Alignment.Center,
@@ -338,13 +399,15 @@ fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     }
 }
 
+/** Icon tile: a small rounded-square glass chip that carries the row's icon. */
 @Composable
 fun IconBox(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp, tint: Color = LocalSx.current.accent, filled: Boolean = false) {
     val sx = LocalSx.current
+    val shape = RoundedCornerShape(size * 0.34f)
     Box(
-        modifier.size(size).clip(CircleShape)
+        modifier.size(size).clip(shape)
             .background(if (filled) tint else tint.copy(alpha = 0.14f))
-            .border(1.dp, if (filled) tint.copy(alpha = 0.45f) else sx.hairline.copy(alpha = 0.55f), CircleShape),
+            .border(1.dp, if (filled) tint.copy(alpha = 0.45f) else sx.hairline.copy(alpha = 0.55f), shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = if (filled) sx.onAccent else tint, modifier = Modifier.size(size * 0.5f))
@@ -393,13 +456,14 @@ fun SChip(text: String, modifier: Modifier = Modifier, selected: Boolean = false
     }
 }
 
-/** iOS-style capsule switch: accent track when on, white knob that mirrors in RTL. */
+/** FX Vision capsule switch: brand-gradient track when on, white knob that mirrors in RTL. */
 @Composable
 fun SToggle(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val sx = LocalSx.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val p by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
-    val track = lerp(if (sx.light) Color(0xFFD6DCE8) else sx.glassFillHigh, sx.accent, p)
+    val offTrack = if (sx.light) Color(0xFFCBD5E6) else sx.glassFillHigh
+    val track: Brush = if (checked) Brush.horizontalGradient(listOf(sx.accent, sx.accent2)) else Brush.horizontalGradient(listOf(offTrack, offTrack))
     val knobD = 32.dp - 8.dp
     Canvas(
         Modifier
@@ -407,20 +471,28 @@ fun SToggle(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = tr
             .toggleable(value = checked, onValueChange = onChange, enabled = enabled, role = Role.Switch)
     ) {
         val trackR = CornerRadius(size.height / 2f)
-        drawRoundRect(color = track, cornerRadius = trackR)
+        drawRoundRect(brush = track, cornerRadius = trackR)
         if (!checked) drawRoundRect(color = sx.hairline, cornerRadius = trackR, style = Stroke(1.dp.toPx()))
         val pad = 4.dp.toPx()
         val x0 = pad
         val x1 = size.width - knobD.toPx() - pad
         val knobX = if (rtl) x1 + (x0 - x1) * p else x0 + (x1 - x0) * p
         drawCircle(Color.White, radius = knobD.toPx() / 2f, center = Offset(knobX + knobD.toPx() / 2f, size.height / 2f))
+        if (checked) drawCircle(sx.accent.copy(alpha = 0.30f), radius = knobD.toPx() / 2f + 2.dp.toPx(), center = Offset(knobX + knobD.toPx() / 2f, size.height / 2f))
     }
 }
 
+/** Section label: an accent square bullet, a small mid-weight caption; replaces the old big bold row. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SText(title, size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+    val sx = LocalSx.current
+    Row(
+        modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp, start = 6.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(7.dp).clip(RoundedCornerShape(2.dp)).background(Brush.linearGradient(listOf(sx.accent, sx.accent2))))
+        Spacer(Modifier.width(8.dp))
+        SText(title, size = 13.sp, weight = FontWeight.Bold, color = sx.textDim, modifier = Modifier.weight(1f))
         trailing()
     }
 }
@@ -434,11 +506,15 @@ fun RoundIconButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifier =
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
 }
 
+/** Zone title: the display headline of a top-level zone (30sp bold, optional caption below). */
 @Composable
-fun ScreenTitle(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        SText(title, size = 26.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    Column(modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SText(title, size = 30.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = actions)
+        }
+        if (!subtitle.isNullOrBlank()) SText(subtitle, size = 13.sp, color = LocalSx.current.textDim)
     }
 }
 

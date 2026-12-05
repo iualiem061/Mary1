@@ -75,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -156,6 +157,8 @@ internal fun ServersTab(
     initialExpanded: Set<String> = emptySet(),
     /** Opened as an engine's country picker: list only that engine's ways out. */
     initialEngine: EngineMode? = null,
+    /** False when shown as the Locations zone of the rail (no back button, the rail is the nav). */
+    showBack: Boolean = true,
 ) {
     val context = LocalContext.current
     val sx = LocalSx.current
@@ -328,8 +331,12 @@ internal fun ServersTab(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item(key = "title") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت")
-                    ScreenTitle("سرورها و کانفیگ‌ها", Modifier.weight(1f)) {
+                    if (showBack) { RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت"); Spacer(Modifier.width(12.dp)) }
+                    ScreenTitle(
+                        if (showBack) "سرورها و کانفیگ‌ها" else "مکان‌ها",
+                        Modifier.weight(1f),
+                        subtitle = if (showBack) null else "کشورها، کانفیگ‌ها و سریع‌ترین سرورها",
+                    ) {
                         RoundIconButton(Icons.Outlined.QrCodeScanner, { runCatching { qrLauncher.launch("image/*") } })
                         RoundIconButton(Icons.Outlined.Add, { menuOpen = true }, tint = sx.accent)
                     }
@@ -342,7 +349,10 @@ internal fun ServersTab(
                         val on = t == tab
                         Row(
                             Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                .background(if (on) sx.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
+                                .background(
+                                    if (on) Brush.horizontalGradient(listOf(sx.accent.copy(alpha = 0.20f), sx.accent2.copy(alpha = 0.10f)))
+                                    else androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent))
+                                )
                                 .sxClick { tab = t }.padding(vertical = 10.dp, horizontal = 2.dp),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                         ) {
