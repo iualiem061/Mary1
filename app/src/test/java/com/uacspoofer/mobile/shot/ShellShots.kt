@@ -53,6 +53,16 @@ class ShellShots {
     @Test fun homeConnected() = shot("home-light-on") { home(ConnectionState.CONNECTED)() }
     @Test fun homeDark() = shot("home-dark-on", dark = true) { home(ConnectionState.CONNECTED)() }
     @Test fun homeDarkOff() = shot("home-dark-off", dark = true) { home(ConnectionState.DISCONNECTED)() }
+
+    /** The complete shell with the bottom navigation bar (dark + light). */
+    private fun fullShell() = @androidx.compose.runtime.Composable {
+        SimorghShell(
+            state = ConnectionState.DISCONNECTED,
+            onConnect = {}, onDisconnect = {}, onSwitchProfile = {}, onMinimize = {}, onCloseApp = {},
+        )
+    }
+    @Test fun shellFull() = shot("shell-light-full") { fullShell()() }
+    @Test fun shellFullDark() = shot("shell-dark-full", dark = true) { fullShell()() }
     @Test fun locations() = shot("locations") { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, androidx.compose.foundation.layout.PaddingValues(24.dp), initialTab = 1) }
     @Test fun engines() = shot("engines") { EnginesScreen({}, {}, pad) }
     @Test fun guide() = shot("guide") { GuideTab({}, {}, pad) }
