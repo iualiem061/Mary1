@@ -49,6 +49,24 @@ internal data class GuideSection(val key: String, val title: String, val intro: 
 
 internal val GUIDE: List<GuideSection> = listOf(
     GuideSection(
+        "about", "دربارهٔ FX VPN", "هویت جدید، همان موتورهای اتصال.",
+        listOf(
+            GuideItem(
+                "FX VPN چیست؟",
+                "FX VPN نسخهٔ مستقل و بازطراحی‌شدهٔ همان کلاینت فارسی (زنجیرهٔ Simorgh و Blackdey) است: نام، نشان و رابط کاربری تازه گرفته و از این به بعد مستقل منتشر می‌شود. موتورهای اتصال و رفتار برنامه تغییر نکرده و کد همچنان تحت مجوز AGPL-3.0 در دسترس است."
+            ),
+            GuideItem(
+                "ظاهر برنامه عوض شده؟",
+                "بله؛ طراحی جدید «شیشهٔ مایع» است: سطوح شیشه‌ای مات با لبه‌های نورانی و رنگ آبی، روی پس‌زمینهٔ سرمه‌ای عمیق. فقط ظاهر عوض شده است — راه اتصال، تنظیمات و موتورها مثل قبل کار می‌کنند."
+            ),
+            GuideItem(
+                "برنامه را از کجا بگیرم و به‌روز کنم؟",
+                "نسخه‌های رسمی فقط از مخزن FX VPN در گیت‌هاب منتشر می‌شوند. داخل برنامه هم از «پشتیبانی و به‌روزرسانی» می‌توانید نسخهٔ جدید را بگیرید: برنامه خودش دانلود و نصب می‌کند (اندروید ۷ به بالا).",
+                "پشتیبانی و به‌روزرسانی" to Route.SUPPORT
+            ),
+        ),
+    ),
+    GuideSection(
         "start", "شروع سریع", "سه قدم تا اتصال امن.",
         listOf(
             GuideItem("۱. دکمه‌ی اتصال را بزنید", "در صفحه‌ی VPN دکمه‌ی بزرگ وسط را لمس کنید. بار اول اندروید اجازه‌ی ساخت وی‌پی‌ان را می‌پرسد؛ «تأیید» را بزنید. وقتی دایره سبز شد و «محافظت شده» نوشته شد، وصل هستید."),
@@ -97,7 +115,7 @@ internal val GUIDE: List<GuideSection> = listOf(
     ),
 )
 
-/** «راهنما»: quick start first, then engines, configs, troubleshooting and privacy, each as its own section. */
+/** «راهنما»: about FX VPN first, then quick start, engines, configs, troubleshooting and privacy, each as its own section. */
 @Composable
 internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, contentPadding: PaddingValues) {
     val sx = LocalSx.current

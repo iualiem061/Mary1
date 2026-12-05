@@ -129,7 +129,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-builds
 
   shots:
-    # UI screenshots of the 1.0.2 shell rendered with Robolectric (native graphics, x86_64).
+    # UI screenshots of the FX VPN 1.0.0 shell rendered with Robolectric (native graphics, x86_64).
     # Informational only: it never blocks the APK build.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
