@@ -2,7 +2,6 @@ package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -96,9 +95,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * FX Studio home: brand strip, the big connect button as the hero, then the location card,
- * the three stat tiles, a shortcut strip and the bento grid. Every card collects only what it
- * shows, so a ticking value (the session clock, a ping) recomposes one Text, never the list.
+ * FX Expressive home — rebuilt from the mobile-design-android skill:
+ *
+ *  - ONE hero moment: the morphing PowerCore plus the emphasized status headline
+ *    (compound expressiveness: shape morph + spring + big type + rich color together);
+ *  - everything else quiet: tonal containers on the five-level ladder, no borders;
+ *  - three role tints across the stat row (primary / tertiary / secondary — the skill's
+ *    "use all the color roles" rule instead of one accent everywhere);
+ *  - shape variety: cookie logo tile and icon badges, rounded-square flags, pills,
+ *    a diamond section bullet — never uniform rounded rectangles.
  */
 @Composable
 fun HomeTab(
@@ -123,7 +128,7 @@ fun HomeTab(
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         item(key = "header", contentType = "header") { HomeHeader(state) }
-        item(key = "orb", contentType = "orb") { OrbStage(state, location, onPrimary) }
+        item(key = "core", contentType = "core") { HeroStage(state, location, onPrimary) }
         if (HomeCard.LOCATION in cards) {
             item(key = "location", contentType = "location") { LocationSlab(state, location, onOpenLocations) }
         }
@@ -156,18 +161,21 @@ fun HomeTab(
     }
 }
 
-// ---------------------------------------------------------------- header + stage
+// ---------------------------------------------------------------- header
 
-/** Slim brand strip: the fox emblem, wordmark, live state pill and the theme switch. */
+/** Brand strip: the fox emblem in a cookie tile, the wordmark, the live state pill,
+ * the theme toggle in a rounded square (the Expressive FAB form). */
 @Composable
 private fun HomeHeader(state: ConnectionState) {
     val sx = LocalSx.current
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painterResource(R.drawable.brand_logo), null,
-            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)),
-        )
+        Box(Modifier.size(38.dp).clip(FxSh.cookie(rotation = 8f))) {
+            Image(
+                painterResource(R.drawable.brand_logo), null,
+                Modifier.fillMaxSize(),
+            )
+        }
         Spacer(Modifier.width(10.dp))
         SText("FX VPN", size = 17.sp, weight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
@@ -176,9 +184,9 @@ private fun HomeHeader(state: ConnectionState) {
         RoundIconButtonFlat(
             Icons.Outlined.Palette,
             { ShellPrefsStore.get(context).toggleTheme() },
-            size = 40.dp,
+            size = 38.dp,
             description = "تغییر پوسته",
-            iconSize = 20.dp,
+            iconSize = 19.dp,
         )
     }
 }
@@ -203,41 +211,48 @@ private fun StatePill(state: ConnectionState) {
     }
 }
 
-/** The hero stage: the big connect button, the state headline and the connecting detail. */
+// ---------------------------------------------------------------- hero stage
+
+/**
+ * THE hero moment of the whole app: the PowerCore (cookie that morphs into a disc when
+ * the tunnel is up) crowned by the emphasized status headline — big Bold type, exactly
+ * the editorial lever the skill calls for at hero moments.
+ */
 @Composable
-private fun OrbStage(state: ConnectionState, location: CurrentLocation, onPrimary: () -> Unit) {
+private fun HeroStage(state: ConnectionState, location: CurrentLocation, onPrimary: () -> Unit) {
     val sx = LocalSx.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val orb = (maxWidth * 0.44f).coerceIn(160.dp, 200.dp)
+        val core = (maxWidth * 0.46f).coerceIn(168.dp, 196.dp)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            FxOrb(state = state, diameter = orb, onClick = onPrimary)
-            Spacer(Modifier.height(18.dp))
+            PowerCore(state = state, diameter = core, onClick = onPrimary)
+            Spacer(Modifier.height(20.dp))
             when (state) {
                 ConnectionState.CONNECTED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Lock, null, tint = sx.good, modifier = Modifier.size(17.dp))
+                    Icon(Icons.Outlined.Lock, null, tint = sx.good, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
-                    SText("محافظت شده", size = 17.sp, weight = FontWeight.Bold)
-                    SText("  ·  ", size = 17.sp, color = sx.textDim)
+                    // Emphasized headline: the 26sp Bold variant reserved for the hero.
+                    SText("محافظت شده", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold)
+                    SText("  ·  ", size = 16.sp, color = sx.textDim)
                     SessionClock()
                 }
                 ConnectionState.CONNECTING -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SText("در حال اتصال…", size = 17.sp, weight = FontWeight.Bold)
-                    Spacer(Modifier.height(3.dp))
+                    SText("در حال اتصال…", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
                     ConnectStep(location)
                 }
-                ConnectionState.DISCONNECTING -> SText("در حال قطع اتصال…", size = 17.sp, weight = FontWeight.Bold, color = sx.textDim)
+                ConnectionState.DISCONNECTING -> SText("در حال قطع اتصال…", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.textDim)
                 ConnectionState.ERROR -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.LockOpen, null, tint = sx.bad, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Outlined.LockOpen, null, tint = sx.bad, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(7.dp))
-                        SText("اتصال برقرار نشد", size = 17.sp, weight = FontWeight.Bold, color = sx.bad)
+                        SText("اتصال برقرار نشد", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.bad)
                     }
                     val hint by ConnectionStateStore.errorHint.collectAsStateWithLifecycle()
                     SText(hint ?: "دوباره لمس کنید یا موتور دیگری انتخاب کنید", size = 12.sp, color = sx.textDim, maxLines = 2)
                 }
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SText("محافظت نشده", size = 17.sp, weight = FontWeight.Bold, color = sx.bad)
-                    SText("برای اتصال، حلقه را لمس کنید", size = 12.sp, color = sx.textDim)
+                    SText("محافظت نشده", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.bad)
+                    SText("دکمه را لمس کنید تا اتصال برقرار شود", size = 12.sp, color = sx.textDim)
                 }
             }
         }
@@ -266,7 +281,7 @@ private fun SessionClock() {
             }
         }
     }
-    SText(sessionClockText(start, now), size = 17.sp, weight = FontWeight.SemiBold, ltr = true)
+    SText(sessionClockText(start, now), size = 16.sp, weight = FontWeight.SemiBold, ltr = true)
 }
 
 @Composable
@@ -320,7 +335,10 @@ internal fun engineName(engine: EngineMode): String {
 
 // ---------------------------------------------------------------- stat slab
 
-/** Three equal tiles: the running session, the engine in use, today's data. */
+/**
+ * Three tiles on three different role tints — primary (session), tertiary (engine),
+ * secondary (usage) — the skill's rich-color rule in one row, on rising container levels.
+ */
 @Composable
 private fun StatSlab(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
     val context = LocalContext.current
@@ -332,27 +350,29 @@ private fun StatSlab(state: ConnectionState, location: CurrentLocation, onOpenEn
     val engine = location.engine
     val base = if (auto.enabled && !live) "Auto" else engineName(engine)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatTile(Modifier.weight(1f), label = "جلسه") { SessionClock() }
-        StatTile(Modifier.weight(1.15f), label = "موتور", onClick = onOpenEngines) {
+        StatTile(Modifier.weight(1f), label = "جلسه", tint = LocalSx.current.accent) { SessionClock() }
+        StatTile(Modifier.weight(1.15f), label = "موتور", tint = LocalSx.current.tertiary, onClick = onOpenEngines) {
             SText(base, size = 14.sp, weight = FontWeight.Bold, ltr = true, maxLines = 2)
         }
-        StatTile(Modifier.weight(1f), label = "مصرف امروز") {
+        StatTile(Modifier.weight(1f), label = "مصرف امروز", tint = LocalSx.current.secondary) {
             SText("$v $u", size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun StatTile(weight: Modifier, label: String, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
+private fun StatTile(weight: Modifier, label: String, tint: Color, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
     val sx = LocalSx.current
     Column(
         weight.then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
-            .sxCard(sx, RoundedCornerShape(14.dp))
+            .sxCard(sx, RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SText(label, size = 10.5.sp, color = sx.textFaint, weight = FontWeight.Medium, maxLines = 1)
         Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(width = 22.dp, height = 2.5.dp).clip(RoundedCornerShape(2.dp)).background(tint.copy(alpha = 0.65f)))
+        Spacer(Modifier.height(6.dp))
         value()
     }
 }
@@ -394,16 +414,20 @@ private fun LocationSlab(state: ConnectionState, location: CurrentLocation, onOp
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (smart) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(sx.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            // Smart location: a cookie tile (shape variety) with the globe.
+            Box(Modifier.size(48.dp).clip(FxSh.cookie(rotation = 10f)).background(sx.accent.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(22.dp))
             }
         } else {
-            FlagBox(code, 30.dp)
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(sx.surfaceHigh), contentAlignment = Alignment.Center) {
+                FlagBox(code, 30.dp)
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             SText(subtitle, size = 11.5.sp, color = sx.textDim)
-            SText(title, size = 18.sp, weight = FontWeight.Bold, maxLines = 1)
+            // Title emphasized: the 19sp SemiBold variant for the slab headline.
+            SText(title, size = FxType.TITLE_EMPHASIZED.sp, weight = FontWeight.SemiBold, maxLines = 1)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = sx.accent, modifier = Modifier.size(26.dp))
     }
@@ -469,6 +493,7 @@ private fun QuickStrip(onConnect: () -> Unit) {
     ) {
         StripTile(
             icon = Icons.Outlined.Bolt,
+            tint = sx.accent,
             title = "مکان هوشمند",
             value = smart?.title ?: "یافتن سریع‌ترین",
             code = smart?.code,
@@ -478,6 +503,7 @@ private fun QuickStrip(onConnect: () -> Unit) {
         }
         StripTile(
             icon = Icons.Outlined.Schedule,
+            tint = sx.tertiary,
             title = "مکان اخیر",
             value = last?.title ?: "هنوز اتصالی نیست",
             code = last?.code,
@@ -491,6 +517,7 @@ private fun QuickStrip(onConnect: () -> Unit) {
 @Composable
 private fun StripTile(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
     title: String,
     value: String,
     code: String?,
@@ -500,14 +527,15 @@ private fun StripTile(
     val sx = LocalSx.current
     Row(
         Modifier
-            .width(238.dp)
-            .sxCard(sx, RoundedCornerShape(14.dp))
+            .width(244.dp)
+            .sxCard(sx, RoundedCornerShape(20.dp))
             .sxClick(onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(sx.accent.copy(alpha = if (sx.light) 0.10f else 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = sx.accent, modifier = Modifier.size(18.dp))
+        // Cookie badge (shape variety) tinted by the row's role colour.
+        Box(Modifier.size(40.dp).clip(FxSh.cookie(rotation = -12f)).background(tint.copy(alpha = if (sx.light) 0.13f else 0.17f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -593,7 +621,7 @@ private fun MapTooltip(location: CurrentLocation, homeIp: String, homeCode: Stri
     Column(
         modifier
             .widthIn(min = 150.dp, max = 230.dp)
-            .sxCard(sx, RoundedCornerShape(10.dp))
+            .sxCard(sx, RoundedCornerShape(14.dp))
             .then(if (sx.light) Modifier else Modifier.background(sx.surfaceHigh))
             .sxClick(onRefresh)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -683,7 +711,8 @@ private fun EngineTile(state: ConnectionState, location: CurrentLocation, onOpen
     }
     Column(modifier.fillMaxWidth().height(116.dp).sxCard(sx).sxClick(onOpenEngines).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Star, null, tint = sx.accent, modifier = Modifier.size(16.dp))
+            // Tertiary role (violet) — engines carry the tertiary tint across the app.
+            Icon(Icons.Outlined.Star, null, tint = sx.tertiary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             SText("موتور اتصال", size = 11.sp, color = sx.textDim, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         }
@@ -751,9 +780,8 @@ internal fun RoundIconButtonFlat(
 ) {
     val sx = LocalSx.current
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.35f))
+        modifier.size(size).clip(RoundedCornerShape(size * 0.30f))
             .background(sx.glassFillHigh)
-            .border(1.dp, sx.hairline, RoundedCornerShape(size * 0.35f))
             .sxClick(onClick),
         contentAlignment = Alignment.Center,
     ) {

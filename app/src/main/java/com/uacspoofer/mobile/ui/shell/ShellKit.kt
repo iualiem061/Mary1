@@ -67,8 +67,9 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Shared building blocks for every full-screen page of the app (settings, engine settings,
- * tools, support, guide). FX Studio anatomy: a large collapsing title, clean tonal cards and
- * one filled accent button per page; every transition rides a spring.
+ * tools, support, guide). FX Expressive anatomy: a large collapsing title, tonal container
+ * slabs (no borders — the fills carry the elevation), pill primary buttons beside
+ * rounded-square secondary ones, and springs on every transition.
  */
 
 /**
@@ -252,7 +253,9 @@ internal fun SButton(
 ) {
     val sx = LocalSx.current
     val base = color ?: sx.accent
-    val shape = RoundedCornerShape(24.dp)
+    // Shape variety per role: primary actions are pills, secondary actions are
+    // rounded squares (the Expressive FAB form) — never one shape for both.
+    val shape = if (primary) RoundedCornerShape(50) else RoundedCornerShape(18.dp)
     Row(
         modifier
             .clip(shape)
@@ -263,7 +266,6 @@ internal fun SButton(
                 else Modifier
                     .background(if (enabled) base.copy(alpha = if (sx.light) 0.10f else 0.14f) else sx.glassFillHigh)
             )
-            .then(if (!primary && enabled) Modifier.border(1.dp, sx.hairline, shape) else Modifier)
             .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
             .defaultMinSize(minHeight = 52.dp)
             .padding(horizontal = 22.dp, vertical = 13.dp),
@@ -284,15 +286,14 @@ private fun fgColor(sx: SxColors, primary: Boolean, enabled: Boolean, color: Col
     else -> sx.accent
 }
 
-/** Soft notice slab (info, success, warning) on tinted glass. */
+/** Soft notice slab (info, success, warning): tinted fill containment, no border. */
 @Composable
 internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = LocalSx.current.accent, icon: ImageVector = Icons.Outlined.Info) {
     val sx = LocalSx.current
     val shape = RoundedCornerShape(sx.radius.coerceAtMost(20.dp))
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .background(tone.copy(alpha = if (sx.light) 0.09f else 0.15f))
-            .border(1.dp, tone.copy(alpha = if (sx.light) 0.22f else 0.32f), shape)
+            .background(tone.copy(alpha = if (sx.light) 0.10f else 0.16f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -319,7 +320,6 @@ internal fun SField(
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier.fillMaxWidth().clip(shape).background(sx.glassFillHigh)
-            .border(1.dp, sx.hairline.copy(alpha = 0.8f), shape)
             .defaultMinSize(minHeight = minHeight)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
@@ -347,12 +347,13 @@ internal fun SField(
     }
 }
 
-/** Segmented control (two to five options): the active option rides a filled accent pill. */
+/** Segmented control (two to five options): the active option rides a filled accent pill
+ * inside a raised container — containment by fill, the pill by spring. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val sx = LocalSx.current
     val shape = RoundedCornerShape(50)
-    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.glassFillHigh).border(1.dp, sx.hairline, shape).padding(4.dp)) {
+    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.surfaceHighest).padding(4.dp)) {
         options.forEach { o ->
             val on = o == selected
             Box(

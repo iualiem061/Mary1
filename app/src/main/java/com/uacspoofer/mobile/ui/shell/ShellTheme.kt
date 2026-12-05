@@ -78,9 +78,13 @@ val Vazir = FontFamily(
     Font(R.font.vazirmatn_ui_fd_bold, FontWeight.Bold),
 )
 
-/** FX VPN brand pair: iOS blue into cyan, for the hero button and active states only. */
+/** FX Expressive brand roles: blue primary, mint secondary, violet tertiary. */
 private val FX_BLUE = Color(0xFF0A84FF)
 private val FX_CYAN = Color(0xFF64D2FF)
+private val FX_MINT = Color(0xFF2DD6BC)
+private val FX_MINT_DEEP = Color(0xFF0A8F7A)
+private val FX_VIOLET = Color(0xFFB9A3FF)
+private val FX_VIOLET_DEEP = Color(0xFF6B4ED6)
 
 // ------------------------------------------------------------------ motion
 
@@ -121,26 +125,32 @@ data class SxColors(
     val compact: Boolean,
     val button: ButtonStyle,
     val anim: AnimLevel,
-    /** Container fill for cards (opaque tonal; legacy name kept for compatibility). */
-    val glassFill: Color = Color(0xFF161E2B),
-    /** Raised container fill (tonal; legacy name kept for compatibility). */
-    val glassFillHigh: Color = Color(0xFF1E2938),
+    /** Secondary role (mint): supporting hierarchy, live/positive, active nav labels. */
+    val secondary: Color = FX_MINT,
+    /** Tertiary role (violet): engines, extra hierarchy, the hero gradient's pull. */
+    val tertiary: Color = FX_VIOLET,
+    /** Highest container of the five-level ladder (dock, dialogs). */
+    val surfaceHighest: Color = Color(0xFF21314F),
+    /** Container fill for cards (the low level of the tonal ladder; legacy name kept). */
+    val glassFill: Color = Color(0xFF141E33),
+    /** Raised container fill (the mid level; legacy name kept). */
+    val glassFillHigh: Color = Color(0xFF1A2742),
     /** Card outline. */
-    val hairline: Color = Color(0xFF2E3B52),
-    /** Alias of the outline (legacy glass border is gone). */
-    val specular: Color = Color(0xFF2E3B52),
-    /** Decorative glows are gone in the clean theme; kept for API compatibility. */
+    val hairline: Color = Color(0xFF263352),
+    /** Alias of the outline. */
+    val specular: Color = Color(0xFF263352),
+    /** Decorative glows are off; kept for API compatibility. */
     val glow: Boolean = false,
-    /** Bottom bar and other chrome. */
+    /** Bottom dock and other chrome. */
     val nav: Color = glassFill,
     /** Map sea / land / borders. */
-    val mapSea: Color = Color(0xFF0C1420),
-    val mapLand: Color = Color(0xFF26344A),
-    val mapBorder: Color = Color(0xFF1A2636),
+    val mapSea: Color = Color(0xFF0A1526),
+    val mapLand: Color = Color(0xFF22334F),
+    val mapBorder: Color = Color(0xFF16243C),
     val hero: HeroStyle = HeroStyle.ARCS,
     /** User switch for map motion; the power mode still caps it (see [mapMotionFor]). */
     val mapAnim: Boolean = true,
-    /** Second stop of the brand accent gradient (cyan). */
+    /** Second stop of the brand accent gradient (violet pull in Expressive). */
     val accent2: Color = FX_CYAN,
     /** Dot grid visibility (kept for API compatibility; the clean backdrop draws none). */
     val gridAlpha: Float = 0f,
@@ -156,50 +166,58 @@ fun SxColors.accentGrad(vertical: Boolean = true): Brush = if (vertical) {
 }
 
 /**
- * FX Studio dark theme: deep ink background, opaque tonal surfaces on three container levels,
- * a single hairline outline per card. The word glass is gone from the product; these are now
- * solid, professional Material-style surfaces.
+ * FX Expressive dark theme: deep indigo-navy page, a five-level tonal container ladder
+ * (the skill's replacement for opacity-based elevation), three real color roles — blue
+ * primary, mint secondary, violet tertiary — and one hairline reserved for the chrome.
+ * Containment is carried by the fills, not by borders on every card.
  */
 private fun darkColors(p: ShellPrefs, amoled: Boolean, anim: AnimLevel): SxColors {
     val accent = lerp(Color(p.accent), Color.White, 0.10f)
-    val bg = if (amoled) Color(0xFF000000) else Color(0xFF0D1420)
+    val bg = if (amoled) Color(0xFF000000) else Color(0xFF0B1122)
     return SxColors(
-        light = false, bgTop = bg, bgBottom = if (amoled) bg else Color(0xFF0A0F18),
-        surface = if (amoled) Color(0xFF12161D) else Color(0xFF161E2B),
-        surfaceHigh = if (amoled) Color(0xFF1A1F27) else Color(0xFF1E2938),
-        stroke = if (amoled) Color(0xFF232830) else Color(0xFF2E3B52),
-        text = Color(0xFFEEF3FB), textDim = Color(0xFF98A6BF), textFaint = Color(0xFF6B7793),
+        light = false, bgTop = bg, bgBottom = if (amoled) bg else Color(0xFF070B18),
+        surface = if (amoled) Color(0xFF12161F) else Color(0xFF141E33),
+        surfaceHigh = if (amoled) Color(0xFF1A1F2B) else Color(0xFF1A2742),
+        stroke = if (amoled) Color(0xFF232832) else Color(0xFF263352),
+        text = Color(0xFFEEF2FB), textDim = Color(0xFF97A3C0), textFaint = Color(0xFF6C7799),
         accent = accent, onAccent = Color.White,
         good = Color(0xFF30D158), warn = Color(0xFFFFB020), bad = Color(0xFFFF6961),
+        secondary = FX_MINT, tertiary = FX_VIOLET,
+        surfaceHighest = if (amoled) Color(0xFF20262F) else Color(0xFF21314F),
         radius = (p.radius + 4).dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
-        glassFill = if (amoled) Color(0xFF12161D) else Color(0xFF161E2B),
-        glassFillHigh = if (amoled) Color(0xFF1A1F27) else Color(0xFF1E2938),
-        hairline = if (amoled) Color(0xFF232830) else Color(0xFF2E3B52),
-        specular = if (amoled) Color(0xFF232830) else Color(0xFF2E3B52),
-        nav = if (amoled) Color(0xFF0D0F13) else Color(0xFF111826),
-        mapSea = if (amoled) Color(0xFF0A0D11) else Color(0xFF0C1420),
-        mapLand = if (amoled) Color(0xFF22262C) else Color(0xFF26344A),
-        mapBorder = if (amoled) Color(0xFF0A0D11) else Color(0xFF1A2636),
-        accent2 = FX_CYAN,
+        glassFill = if (amoled) Color(0xFF12161F) else Color(0xFF141E33),
+        glassFillHigh = if (amoled) Color(0xFF1A1F2B) else Color(0xFF1A2742),
+        hairline = if (amoled) Color(0xFF232832) else Color(0xFF263352),
+        specular = if (amoled) Color(0xFF232832) else Color(0xFF263352),
+        nav = if (amoled) Color(0xFF10141B) else Color(0xFF16203A),
+        mapSea = if (amoled) Color(0xFF0A0D14) else Color(0xFF0A1526),
+        mapLand = if (amoled) Color(0xFF22262E) else Color(0xFF22334F),
+        mapBorder = if (amoled) Color(0xFF0A0D14) else Color(0xFF16243C),
+        accent2 = lerp(FX_CYAN, FX_VIOLET, 0.35f),
     )
 }
 
-/** FX Studio light theme: paper white surfaces on a cool gray-blue page. */
+/** FX Expressive light theme: paper surfaces on a cool blue-gray page, darker mint/violet
+ * role variants that hold 4.5:1 contrast on white. */
 private fun lightColors(p: ShellPrefs, anim: AnimLevel): SxColors {
     val accent = Color(p.accent)
     return SxColors(
-        light = true, bgTop = Color(0xFFF5F8FC), bgBottom = Color(0xFFEDF2F9),
-        surface = Color.White, surfaceHigh = Color(0xFFF1F5FA),
-        stroke = Color(0xFFDFE7F1), text = Color(0xFF16203A), textDim = Color(0xFF54627E), textFaint = Color(0xFF8E99B0),
+        light = true, bgTop = Color(0xFFF2F6FD), bgBottom = Color(0xFFE9EFF8),
+        surface = Color.White, surfaceHigh = Color(0xFFEEF3FA),
+        stroke = Color(0xFFD9E2EF),
+        text = Color(0xFF17203A), textDim = Color(0xFF55617E), textFaint = Color(0xFF8B95AC),
         accent = accent, onAccent = Color.White,
         good = Color(0xFF1F8A4C), warn = Color(0xFFC77700), bad = Color(0xFFC0504D),
+        secondary = FX_MINT_DEEP, tertiary = FX_VIOLET_DEEP,
+        surfaceHighest = Color(0xFFE4EBF5),
         radius = (p.radius + 4).dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
         glassFill = Color.White,
-        glassFillHigh = Color(0xFFF1F5FA),
-        hairline = Color(0xFFDFE7F1),
-        specular = Color(0xFFDFE7F1),
+        glassFillHigh = Color(0xFFEEF3FA),
+        hairline = Color(0xFFD9E2EF),
+        specular = Color(0xFFD9E2EF),
         nav = Color.White,
-        accent2 = FX_CYAN,
+        mapSea = Color(0xFFDCE6F2), mapLand = Color(0xFFB9C8DC), mapBorder = Color(0xFFC4D2E4),
+        accent2 = lerp(FX_CYAN, FX_VIOLET, 0.25f),
     )
 }
 
@@ -247,18 +265,23 @@ internal fun SxColors.toPagePalette() = com.uacspoofer.mobile.ui.theme.shellPale
     text = text, textDim = textDim, accent = accent, good = good, warn = warn, bad = bad,
 )
 
-/** A real Material color scheme this time: the 48 roles wired to the tonal ladder. */
+/** The full 48-role Material scheme wired to the three real brand roles — the skill's
+ * "use all roles" rule: mint secondary, violet tertiary, a genuine five-level container
+ * ladder, and role-tinted containers instead of primary-on-everything. */
 private fun SxColors.materialScheme(): androidx.compose.material3.ColorScheme {
     val base = if (light) androidx.compose.material3.lightColorScheme() else androidx.compose.material3.darkColorScheme()
-    val container = lerp(surface, accent, if (light) 0.10f else 0.20f)
+    val primaryContainer = lerp(surface, accent, if (light) 0.14f else 0.22f)
+    val secondaryContainer = lerp(surface, secondary, if (light) 0.16f else 0.20f)
+    val tertiaryContainer = lerp(surface, tertiary, if (light) 0.14f else 0.18f)
     return base.copy(
-        primary = accent, onPrimary = onAccent, primaryContainer = container, onPrimaryContainer = text,
-        secondary = accent, onSecondary = onAccent, secondaryContainer = container, onSecondaryContainer = text,
-        tertiary = accent, onTertiary = onAccent, tertiaryContainer = container, onTertiaryContainer = text,
+        primary = accent, onPrimary = onAccent, primaryContainer = primaryContainer, onPrimaryContainer = text,
+        secondary = secondary, onSecondary = Color.White, secondaryContainer = secondaryContainer, onSecondaryContainer = text,
+        tertiary = tertiary, onTertiary = Color.Black, tertiaryContainer = tertiaryContainer, onTertiaryContainer = text,
         background = bgTop, onBackground = text, surface = surface, onSurface = text,
         surfaceVariant = surfaceHigh, onSurfaceVariant = textDim, surfaceTint = Color.Transparent,
-        surfaceContainerLowest = surface, surfaceContainerLow = surface, surfaceContainer = surface,
-        surfaceContainerHigh = surfaceHigh, surfaceContainerHighest = surfaceHigh, inverseSurface = text, inverseOnSurface = surface,
+        surfaceContainerLowest = lerp(surface, bgTop, 0.5f), surfaceContainerLow = surface, surfaceContainer = surfaceHigh,
+        surfaceContainerHigh = lerp(surfaceHigh, surfaceHighest, 0.5f), surfaceContainerHighest = surfaceHighest,
+        inverseSurface = text, inverseOnSurface = surface,
         outline = stroke, outlineVariant = stroke, error = bad, onError = Color.White,
         scrim = Color.Black,
     )
@@ -327,14 +350,13 @@ fun SText(
 }
 
 /**
- * The card: an opaque tonal surface with one hairline outline (dark) or a hairline plus a
- * whisper of shadow (light). No glass, no inner shading, no specular border.
+ * The card — Expressive containment: the tonal fill itself carries the elevation
+ * (no border on every card), on a large 26dp radius. Light theme adds a whisper of shadow.
  */
-fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius), highlight: Boolean = false): Modifier =
+fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius + 6.dp), highlight: Boolean = false): Modifier =
     this
         .then(if (sx.light) Modifier.shadow(2.dp, shape, clip = true, ambientColor = CARD_SHADOW, spotColor = CARD_SHADOW) else Modifier.clip(shape))
-        .background(if (highlight) lerp(sx.surfaceHigh, sx.accent, 0.14f) else sx.surface)
-        .border(1.dp, if (highlight) sx.accent.copy(alpha = 0.38f) else sx.hairline, shape)
+        .background(if (highlight) lerp(sx.surfaceHigh, sx.accent, 0.16f) else sx.surface)
 
 /** The page backdrop: one quiet vertical wash. Nothing else — clean, flat, professional. */
 fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawWithCache {
@@ -354,9 +376,10 @@ fun Modifier.sxClick(onClick: () -> Unit): Modifier {
 fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     val sx = LocalSx.current
     val res = remember(code) { CountryFlagResources.drawableFor(code) }
-    val shape = RoundedCornerShape(size * 0.28f)
+    // Rounded-square tile (Expressive FAB form) instead of the old pill flag frame.
+    val shape = RoundedCornerShape(size * 0.24f)
     Box(
-        modifier.size(width = size * 1.3f, height = size).clip(shape).background(sx.glassFillHigh).border(1.dp, sx.hairline.copy(alpha = 0.7f), shape),
+        modifier.size(width = size * 1.3f, height = size).clip(shape).background(sx.glassFillHigh),
         contentAlignment = Alignment.Center,
     ) {
         if (res != null) {
@@ -367,18 +390,17 @@ fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Icon tile: a rounded-square tonal container that carries the row's icon. */
+/** Icon tile: the Expressive rounded square (FAB form) that carries the row's icon.
+ * Containment is the tonal fill — no border. */
 @Composable
 fun IconBox(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp, tint: Color = LocalSx.current.accent, filled: Boolean = false) {
-    val sx = LocalSx.current
-    val shape = RoundedCornerShape(size * 0.36f)
+    val shape = RoundedCornerShape(size * 0.30f)
     Box(
         modifier.size(size).clip(shape)
-            .background(if (filled) tint else tint.copy(alpha = if (sx.light) 0.11f else 0.15f))
-            .then(if (!filled) Modifier.border(1.dp, sx.hairline, shape) else Modifier),
+            .background(if (filled) tint else tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = if (filled) sx.onAccent else tint, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, null, tint = if (filled) Color.White else tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -417,7 +439,6 @@ fun SChip(text: String, modifier: Modifier = Modifier, selected: Boolean = false
                     else -> sx.glassFillHigh
                 }
             )
-            .border(1.dp, if (selected) tint.copy(alpha = 0.4f) else sx.hairline, shape)
             .then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -456,7 +477,8 @@ fun SToggle(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = tr
     }
 }
 
-/** Section label: a short accent bar and a small bold caption. */
+/** Section label: a small accent diamond (shape variety — the sharp counterpoint)
+ * and a bold caption. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Composable RowScope.() -> Unit = {}) {
     val sx = LocalSx.current
@@ -464,9 +486,9 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Compos
         modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp, start = 6.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(width = 4.dp, height = 13.dp).clip(RoundedCornerShape(2.dp)).background(sx.accent))
-        Spacer(Modifier.width(8.dp))
-        SText(title, size = 13.sp, weight = FontWeight.Bold, color = sx.textDim, modifier = Modifier.weight(1f))
+        Box(Modifier.size(9.dp).clip(FxSh.diamond()).background(sx.accent))
+        Spacer(Modifier.width(9.dp))
+        SText(title, size = 13.5.sp, weight = FontWeight.Bold, color = sx.textDim, modifier = Modifier.weight(1f))
         trailing()
     }
 }
@@ -474,8 +496,9 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Compos
 @Composable
 fun RoundIconButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 48.dp, tint: Color = LocalSx.current.text) {
     val sx = LocalSx.current
+    // Rounded square (the Expressive FAB form) — never the plain circle the skill bans.
     Box(
-        modifier.size(size).sxCard(sx, CircleShape).sxClick(onClick),
+        modifier.size(size).sxCard(sx, RoundedCornerShape(size * 0.30f)).sxClick(onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
 }
