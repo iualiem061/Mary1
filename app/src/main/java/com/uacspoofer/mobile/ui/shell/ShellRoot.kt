@@ -62,7 +62,7 @@ internal const val TAB_SPEED = 3
 internal const val TAB_PROFILE = 4
 
 /** Floating dock height + breathing room: the inset every zone body respects. */
-private val BAR_INSET = 96.dp
+private val BAR_INSET = 108.dp
 
 /**
  * App shell, FX Expressive layout: the floating dock (five destinations, sliding pill

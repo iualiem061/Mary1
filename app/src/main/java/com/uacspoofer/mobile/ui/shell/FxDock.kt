@@ -98,8 +98,8 @@ internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
         val pillX by animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "dock-pill")
         Box(
             Modifier
-                .offset(x = pillX, y = 6.dp)
-                .size(pillW, 34.dp)
+                .offset(x = pillX, y = 5.dp)
+                .size(pillW, 32.dp)
                 .clip(RoundedCornerShape(50))
                 .background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.14f), sx.accent))),
         )
@@ -137,9 +137,9 @@ private fun androidx.compose.foundation.layout.RowScope.DockSlot(
                 if (on) item.selectedIcon else item.icon,
                 item.label,
                 tint = if (on) sx.onAccent else sx.textFaint,
-                modifier = Modifier.size(width = 26.dp, height = 26.dp).offset(y = (-1.5f * lift).dp),
+                modifier = Modifier.size(width = 24.dp, height = 24.dp).offset(y = (-1.5f * lift).dp),
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             SText(
                 item.label,
                 size = 10.5.sp,

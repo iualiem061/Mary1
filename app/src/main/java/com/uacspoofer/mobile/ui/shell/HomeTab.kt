@@ -487,11 +487,13 @@ private fun QuickStrip(onConnect: () -> Unit) {
     }
     val connected = ConnectionStateStore.state.collectAsStateWithLifecycle().value == ConnectionState.CONNECTED
     val last = remember(recent, home.countryCode, connected) { recentPlace(recent, home.countryCode, connected) }
+    // Two equal tiles fill the row — no half-clipped card at the viewport edge.
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         StripTile(
+            modifier = Modifier.weight(1f),
             icon = Icons.Outlined.Bolt,
             tint = sx.accent,
             title = "مکان هوشمند",
@@ -502,6 +504,7 @@ private fun QuickStrip(onConnect: () -> Unit) {
             if (smart != null) SelectionActions.apply(context, smart.target, onConnect) else FastestRepository.pingAll(context)
         }
         StripTile(
+            modifier = Modifier.weight(1f),
             icon = Icons.Outlined.Schedule,
             tint = sx.tertiary,
             title = "مکان اخیر",
@@ -516,6 +519,7 @@ private fun QuickStrip(onConnect: () -> Unit) {
 
 @Composable
 private fun StripTile(
+    modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     title: String,
@@ -526,8 +530,7 @@ private fun StripTile(
 ) {
     val sx = LocalSx.current
     Row(
-        Modifier
-            .width(244.dp)
+        modifier
             .sxCard(sx, RoundedCornerShape(20.dp))
             .sxClick(onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
