@@ -1,6 +1,7 @@
 package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -207,7 +208,7 @@ private fun HaloDial(state: ConnectionState, diameter: Dp, onPrimary: () -> Unit
         ConnectionState.CONNECTED -> lerp(sx.accent, Color.White, 0.08f)
         ConnectionState.CONNECTING -> sx.accent.copy(alpha = 0.30f)
         ConnectionState.DISCONNECTING -> sx.warn.copy(alpha = 0.25f)
-        ConnectionState.ERROR, else -> Color.Transparent
+        else -> Color.Transparent
     }
     val iconTint = when (state) {
         ConnectionState.CONNECTED -> sx.onAccent

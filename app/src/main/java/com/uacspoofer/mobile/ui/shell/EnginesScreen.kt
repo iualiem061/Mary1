@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Settings
@@ -58,7 +59,7 @@ private fun EngineChoice.icon(): androidx.compose.ui.graphics.vector.ImageVector
     EngineChoice.AUTO -> SubEngines.AUTO_ICON
     EngineChoice.WARP -> SubEngines.NUR.icon
     EngineChoice.PSIPHON -> SubEngines.ABR.icon
-    EngineChoice.PSIPHON_WARP -> androidx.compose.material.icons.Icons.Outlined.Layers
+    EngineChoice.PSIPHON_WARP -> Icons.Outlined.Layers
     else -> mode?.icon ?: SubEngines.AUTO_ICON
 }
 

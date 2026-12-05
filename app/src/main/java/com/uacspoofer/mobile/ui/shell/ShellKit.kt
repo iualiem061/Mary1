@@ -240,7 +240,7 @@ internal fun SToggleRow(icon: ImageVector?, title: String, subtitle: String?, ch
 /** Hairline inset to line up with the row text. */
 @Composable
 internal fun RowDivider(inset: Dp = 56.dp) {
-    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f))))
+    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f)))
 }
 
 @Composable
