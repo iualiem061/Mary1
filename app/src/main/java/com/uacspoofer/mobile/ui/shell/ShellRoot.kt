@@ -167,14 +167,24 @@ internal fun SimorghShell(
             if (tab != TAB_HOME) {
                 Box(Modifier.fillMaxWidth().height(topInset).background(sx.bgTop).zIndex(2f))
             }
-            // The floating dock hides while a full-screen page is open.
+            // Content scrolls under the floating dock by design (the M3 Expressive
+            // floating-nav pattern); a soft scrim above it makes the layering read as
+            // intentional instead of a hard clip.
             AnimatedVisibility(
                 visible = top == null,
                 enter = fadeIn(FxMotion.effects(anim)),
                 exit = fadeOut(FxMotion.effects(anim)),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 6.dp).zIndex(3f),
             ) {
-                FxDock(tab, { tab = it })
+                Column {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(26.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, lerp(sx.bgBottom, sx.bgTop, 0.4f).copy(alpha = 0.85f)))),
+                    )
+                    FxDock(tab, { tab = it })
+                }
             }
             AnimatedContent(
                 targetState = top,
