@@ -98,9 +98,8 @@ internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
         val pillX by animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "dock-pill")
         Box(
             Modifier
-                .offset(x = pillX)
+                .offset(x = pillX, y = 6.dp)
                 .size(pillW, 34.dp)
-                .align(Alignment.CenterStart)
                 .clip(RoundedCornerShape(50))
                 .background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.14f), sx.accent))),
         )

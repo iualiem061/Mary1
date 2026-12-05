@@ -151,19 +151,19 @@ fun cookieToCircleOutline(
 }
 
 /** Smooth closed Path built from a sampled outline (quadratic through edge midpoints). */
-fun outlinePath(pts: FloatArray, smooth: Boolean = true): Path {
+fun outlinePath(pts: FloatArray, cx: Float = 0f, cy: Float = 0f, smooth: Boolean = true): Path {
     val n = pts.size / 2
     val path = Path()
     if (n < 3) return path
-    fun mid(i: Int, j: Int) = Offset((pts[i * 2] + pts[j * 2]) / 2f, (pts[i * 2 + 1] + pts[j * 2 + 1]) / 2f)
+    // [cx]/[cy] translate the origin-centred outline into the canvas — without them
+    // the shape draws in the top-left corner instead of where the component is.
+    fun mid(i: Int, j: Int) = Offset(cx + (pts[i * 2] + pts[j * 2]) / 2f, cy + (pts[i * 2 + 1] + pts[j * 2 + 1]) / 2f)
     val start = mid(n - 1, 0)
     path.moveTo(start.x, start.y)
     for (i in 0 until n) {
-        val v = Offset(pts[i * 2], pts[i * 2 + 1])
-        val nxt = pts[(((i + 1) % n) * 2)]
-        val nxtY = pts[(((i + 1) % n) * 2) + 1]
+        val v = Offset(cx + pts[i * 2], cy + pts[i * 2 + 1])
         val m = mid(i, (i + 1) % n)
-        if (smooth) path.quadraticBezierTo(v.x, v.y, m.x, m.y) else path.lineTo(nxt, nxtY)
+        if (smooth) path.quadraticBezierTo(v.x, v.y, m.x, m.y) else path.lineTo(m.x, m.y)
     }
     path.close()
     return path

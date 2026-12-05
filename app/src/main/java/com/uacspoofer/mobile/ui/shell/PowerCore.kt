@@ -155,7 +155,7 @@ fun PowerCore(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modifie
             // The morphing body: cookie (9 sides) relaxing into a disc.
             val rot = if (state == ConnectionState.CONNECTING) rotation.value * 40f else 0f
             val outline = cookieToCircleOutline(r - 4.dp.toPx(), morph, sides = 9, corner = 0.5f, rotation = -90f + rot)
-            val body = outlinePath(outline)
+            val body = outlinePath(outline, cx = c.x, cy = c.y)
             val fill: Brush = when {
                 connected -> Brush.verticalGradient(
                     listOf(lerp(sx.accent, Color.White, 0.10f), sx.accent, lerp(sx.accent, sx.accent2, 0.5f)),
@@ -165,17 +165,17 @@ fun PowerCore(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modifie
                 err -> Brush.radialGradient(
                     listOf(sx.bad.copy(alpha = 0.22f), sx.bad.copy(alpha = 0.10f)), center = c, radius = r,
                 )
-                else -> Brush.verticalGradient(listOf(sx.surfaceHigh, sx.surface))
+                else -> Brush.verticalGradient(listOf(lerp(sx.surfaceHigh, sx.accent, 0.05f), sx.surfaceHigh))
             }
             drawPath(path = body, brush = fill)
             drawPath(
                 path = body,
                 color = when {
                     connected -> Color.Transparent
-                    err -> sx.bad.copy(alpha = 0.55f)
-                    else -> sx.hairline
+                    err -> sx.bad
+                    else -> lerp(sx.hairline, sx.accent, 0.34f)
                 },
-                style = Stroke(width = 1.5.dp.toPx()),
+                style = Stroke(width = 2.dp.toPx()),
             )
 
             // Busy: a sweeping arc riding the morph outline's circumscribed ring.
