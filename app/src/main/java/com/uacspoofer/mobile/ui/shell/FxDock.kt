@@ -19,6 +19,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +83,7 @@ internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
             .clip(RoundedCornerShape(26.dp))
             .background(
                 if (sx.light) {
-                    container
+                    Brush.verticalGradient(listOf(container, container))
                 } else {
                     Brush.verticalGradient(listOf(container, lerp(container, Color.Black, 0.14f)))
                 },
@@ -151,17 +162,17 @@ private val DOCK = listOf(
 )
 
 private object IconsOff {
-    val power = androidx.compose.material.icons.Icons.Outlined.PowerSettingsNew
-    val globe = androidx.compose.material.icons.Icons.Outlined.Language
-    val star = androidx.compose.material.icons.Icons.Outlined.Star
-    val speed = androidx.compose.material.icons.Icons.Outlined.Speed
-    val person = androidx.compose.material.icons.Icons.Outlined.Person
+    val power = Icons.Outlined.PowerSettingsNew
+    val globe = Icons.Outlined.Language
+    val star = Icons.Outlined.Star
+    val speed = Icons.Outlined.Speed
+    val person = Icons.Outlined.Person
 }
 
 private object IconsOn {
-    val power = androidx.compose.material.icons.Icons.Filled.PowerSettingsNew
-    val globe = androidx.compose.material.icons.Icons.Filled.Language
-    val star = androidx.compose.material.icons.Icons.Filled.Star
-    val speed = androidx.compose.material.icons.Icons.Filled.Speed
-    val person = androidx.compose.material.icons.Icons.Filled.Person
+    val power = Icons.Filled.PowerSettingsNew
+    val globe = Icons.Filled.Language
+    val star = Icons.Filled.Star
+    val speed = Icons.Filled.Speed
+    val person = Icons.Filled.Person
 }

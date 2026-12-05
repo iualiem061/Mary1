@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -29,8 +29,8 @@ import kotlin.math.sin
  *  - emphasized typography for the 1–2 hero moments per screen.
  *
  * Polygon geometry is hand-rolled (vertices + quadratic-rounded corners) and shape morphs
- * are point-lerps between two arc-length-sampled outlines via PathMeasure, so the whole
- * thing runs on the stable Compose track — no 1.4.0-alpha dependency needed.
+ * are point-lerps between two arc-length-sampled outlines via the framework PathMeasure,
+ * so the whole thing runs on the stable Compose track — no 1.4.0-alpha dependency needed.
  */
 
 object FxSprings {
@@ -97,32 +97,27 @@ fun roundedPolygonPath(
     return path
 }
 
-/** Circle path (squash-able) — the morph partner of the polygon. */
-fun circlePath(radius: Float, cx: Float = 0f, cy: Float = 0f, squashY: Float = 1f): Path {
-    val p = Path()
-    val r = radius
-    val ry = radius * squashY
-    p.moveTo(cx + r, cy)
-    p.cubicTo(cx + r, cy + ry * 0.5523f, cx + r * 0.5523f, cy + ry, cx, cy + ry)
-    p.cubicTo(cx - r * 0.5523f, cy + ry, cx - r, cy + ry * 0.5523f, cx - r, cy)
-    p.cubicTo(cx - r, cy - ry * 0.5523f, cx - r * 0.5523f, cy - ry, cx, cy - ry)
-    p.cubicTo(cx + r * 0.5523f, cy - ry, cx + r, cy - ry * 0.5523f, cx + r, cy)
-    p.close()
-    return p
-}
+/**
+ * Circle path — the morph partner of the polygon. Built with the SAME generator at 64
+ * sides (a 64-gon with full corner rounding is a circle), starting at [rotation] degrees
+ * so both outlines begin at the same angle and the morph never swirls.
+ */
+fun circlePath(radius: Float, rotation: Float = -90f, cx: Float = 0f, cy: Float = 0f): Path =
+    roundedPolygonPath(sides = 64, radius = radius, corner = 0.5f, rotation = rotation, cx = cx, cy = cy)
 
 /**
  * Sample a path by arc length into a flat (x, y, x, y…) array with [m] points.
+ * Uses the framework PathMeasure (Compose's own PathMeasure has no getPosTan).
  * Used for shape morphs: two outlines sampled at the same count lerp cleanly.
  */
 fun sampleOutline(path: Path, m: Int): FloatArray {
-    val measure = PathMeasure()
-    measure.setPath(path, false)
+    val measure = android.graphics.PathMeasure(path.asAndroidPath(), false)
     val len = measure.length
     val out = FloatArray(m * 2)
     val pos = FloatArray(2)
+    val tan = FloatArray(2)
     for (i in 0 until m) {
-        measure.getPosTan(len * i / m, pos, null)
+        measure.getPosTan(len * i / m, pos, tan)
         out[i * 2] = pos[0]
         out[i * 2 + 1] = pos[1]
     }
@@ -138,8 +133,9 @@ fun morphOutline(a: FloatArray, b: FloatArray, p: Float): FloatArray {
 
 /**
  * A morph outline between the cookie polygon and a circle, both of [radius], at progress
- * [p] (0 = cookie, 1 = circle). Sampled arc-length so the morph reads as the shape
- * "relaxing" into a disc — the M3 Expressive morph on the stable track.
+ * [p] (0 = cookie, 1 = circle). Both outlines start at the same angle (the polygon's
+ * first vertex), so the morph reads as the shape "relaxing" into a disc without any
+ * swirl — the M3 Expressive morph on the stable Compose track.
  */
 fun cookieToCircleOutline(
     radius: Float,
@@ -150,7 +146,7 @@ fun cookieToCircleOutline(
     m: Int = 96,
 ): FloatArray {
     val poly = sampleOutline(roundedPolygonPath(sides, radius, corner, rotation), m)
-    val disc = sampleOutline(circlePath(radius), m)
+    val disc = sampleOutline(circlePath(radius, rotation), m)
     return morphOutline(poly, disc, p.coerceIn(0f, 1f))
 }
 
@@ -176,13 +172,8 @@ fun outlinePath(pts: FloatArray, smooth: Boolean = true): Path {
 /** Outline (x, y) pairs of a cookie polygon fitted into [size] (centered). */
 fun cookieOutlineIn(size: androidx.compose.ui.geometry.Size, sides: Int, corner: Float, rotation: Float = -90f, m: Int = 96): FloatArray {
     val r = minOf(size.width, size.height) / 2f
-    val raw = sampleOutline(roundedPolygonPath(sides, r, corner, rotation), m)
-    val out = FloatArray(raw.size)
-    for (i in 0 until raw.size / 2) {
-        out[i * 2] = raw[i * 2] + size.width / 2f
-        out[i * 2 + 1] = raw[i * 2 + 1] + size.height / 2f
-    }
-    return out
+    val path = roundedPolygonPath(sides, r, corner, rotation, size.width / 2f, size.height / 2f)
+    return sampleOutline(path, m)
 }
 
 // ------------------------------------------------------------------ shapes
