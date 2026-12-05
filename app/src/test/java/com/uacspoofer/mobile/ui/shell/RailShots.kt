@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The FX Studio bottom navigation bar, alone over the clean page wash. */
+/** The FX Expressive floating dock, alone over the clean page wash. */
 @RunWith(RobolectricTestRunner::class)
 @org.robolectric.annotation.ConscryptMode(org.robolectric.annotation.ConscryptMode.Mode.OFF)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
@@ -25,8 +25,8 @@ class RailShots {
         rule.setContent {
             SimorghShellTheme {
                 val sx = LocalSx.current
-                Box(Modifier.fillMaxSize().sxBackdrop(sx)) {
-                    FxBottomBar(selected, {})
+                Box(Modifier.fillMaxSize().sxBackdrop(sx), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                    FxDock(selected, {})
                 }
             }
         }
