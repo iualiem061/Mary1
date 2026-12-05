@@ -15,7 +15,7 @@ class UpdateFallbackTest {
            {"name":"FXVPN-1.3.0-universal.apk","browser_download_url":"https://x/u.apk"}]}
     """.trimIndent()
 
-    @Test fun prefersFX VPNAssetAndTitleFallback() {
+    @Test fun prefersFxVpnAssetAndTitleFallback() {
         val r = parseReleaseJson(json("v1.3.0"), APK_VARIANT_ARM64)!!
         assertEquals("FXVPN-1.3.0-arm64-v8a.apk", r.apkName)
         assertEquals("FX VPN 1.3.0", r.title)
