@@ -41,7 +41,7 @@ data class ShellPrefs(
         const val DEFAULT_ACCENT = 0xFF0A84FF
         /** Older defaults (Express green and its teal predecessor) migrate to the new default. */
         const val OLD_DEFAULT_ACCENT = 0xFF1F7A5C
-        private val LEGACY_ACCENTS = setOf(OLD_DEFAULT_ACCENT, 0xFF3ED6B0L)
+        val LEGACY_ACCENTS = setOf(OLD_DEFAULT_ACCENT, 0xFF3ED6B0L)
         val DEFAULT_HIDDEN = setOf(HomeCard.USAGE, HomeCard.AUTOCONNECT)
         val ACCENTS = listOf(DEFAULT_ACCENT, 0xFF64D2FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF8E8E93)
         val TEXT_SCALES = listOf(0.92f, 1f, 1.08f, 1.16f)
@@ -102,7 +102,7 @@ class ShellPrefsStore private constructor(context: Context) {
             ?.let { (it + HomeCard.entries).distinct() } ?: HomeCard.entries.toList()
         ShellPrefs(
             skin = enumOr(prefs.getString(KEY_SKIN, null), Skin.DARK),
-            accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT).let { if (it in LEGACY_ACCENTS) ShellPrefs.DEFAULT_ACCENT else it },
+            accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT).let { if (it in ShellPrefs.LEGACY_ACCENTS) ShellPrefs.DEFAULT_ACCENT else it },
             glass = prefs.getFloat("glass", 0.6f).coerceIn(0f, 1f),
             radius = prefs.getInt(KEY_RADIUS, 22).coerceIn(0, 28),
             textStep = prefs.getInt("text", 1).coerceIn(0, 3),
