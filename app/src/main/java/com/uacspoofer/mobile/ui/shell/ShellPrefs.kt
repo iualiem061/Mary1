@@ -19,10 +19,10 @@ enum class HomeCard(val fa: String) {
 
 @Immutable
 data class ShellPrefs(
-    val skin: Skin = Skin.LIGHT,
+    val skin: Skin = Skin.DARK,
     val accent: Long = DEFAULT_ACCENT,
     val glass: Float = 0.6f,
-    val radius: Int = 14,
+    val radius: Int = 22,
     val textStep: Int = 1,
     val compact: Boolean = false,
     val button: ButtonStyle = ButtonStyle.SOFT,
@@ -37,12 +37,13 @@ data class ShellPrefs(
     val textScale: Float get() = TEXT_SCALES[textStep.coerceIn(0, 3)]
 
     companion object {
-        /** ExpressVPN-style green; the dark theme uses its bright variant. */
-        const val DEFAULT_ACCENT = 0xFF1F7A5C
-        /** The 1.0.2 default; stored prefs with it move to the new default. */
-        const val OLD_DEFAULT_ACCENT = 0xFF3ED6B0
+        /** Liquid Glass default: iOS blue. The dark theme brightens it for contrast. */
+        const val DEFAULT_ACCENT = 0xFF0A84FF
+        /** Older defaults (Express green and its teal predecessor) migrate to the new default. */
+        const val OLD_DEFAULT_ACCENT = 0xFF1F7A5C
+        private val LEGACY_ACCENTS = setOf(OLD_DEFAULT_ACCENT, 0xFF3ED6B0L)
         val DEFAULT_HIDDEN = setOf(HomeCard.USAGE, HomeCard.AUTOCONNECT)
-        val ACCENTS = listOf(DEFAULT_ACCENT, 0xFF4F8DF7, 0xFF8B6CF6, 0xFFF0588A, 0xFFF98D3A, 0xFFF2C14E, 0xFF3CC6E8, 0xFF9CCB5A)
+        val ACCENTS = listOf(DEFAULT_ACCENT, 0xFF64D2FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF8E8E93)
         val TEXT_SCALES = listOf(0.92f, 1f, 1.08f, 1.16f)
     }
 }
@@ -100,10 +101,10 @@ class ShellPrefsStore private constructor(context: Context) {
         val cards = prefs.getString(KEY_CARDS, null)?.split(',')?.mapNotNull { n -> HomeCard.entries.firstOrNull { it.name == n } }
             ?.let { (it + HomeCard.entries).distinct() } ?: HomeCard.entries.toList()
         ShellPrefs(
-            skin = enumOr(prefs.getString(KEY_SKIN, null), Skin.LIGHT),
-            accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT).let { if (it == ShellPrefs.OLD_DEFAULT_ACCENT) ShellPrefs.DEFAULT_ACCENT else it },
+            skin = enumOr(prefs.getString(KEY_SKIN, null), Skin.DARK),
+            accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT).let { if (it in LEGACY_ACCENTS) ShellPrefs.DEFAULT_ACCENT else it },
             glass = prefs.getFloat("glass", 0.6f).coerceIn(0f, 1f),
-            radius = prefs.getInt(KEY_RADIUS, 14).coerceIn(0, 28),
+            radius = prefs.getInt(KEY_RADIUS, 22).coerceIn(0, 28),
             textStep = prefs.getInt("text", 1).coerceIn(0, 3),
             compact = prefs.getBoolean("compact", false),
             button = enumOr(prefs.getString("button", null), ButtonStyle.SOFT),

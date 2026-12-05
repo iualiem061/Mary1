@@ -212,7 +212,7 @@ internal fun SettingsScreen(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalTextStyle provides homeLocalizedTextStyle().copy(textAlign = TextAlign.Start),
     ) {
-        Column(Modifier.fillMaxSize().background(sx.bgTop)) {
+        Column(Modifier.fillMaxSize()) {
             com.uacspoofer.mobile.ui.shell.PageHeader("تنظیمات", onBack, modifier = Modifier.padding(top = top))
             com.uacspoofer.mobile.ui.shell.SSegmented(
                 SettingsSection.entries, section,

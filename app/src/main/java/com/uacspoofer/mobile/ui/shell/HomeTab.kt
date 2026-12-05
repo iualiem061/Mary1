@@ -1,6 +1,7 @@
 package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,9 +238,9 @@ private fun StatusLine(state: ConnectionState, location: CurrentLocation) {
                 SText(hint ?: "دوباره لمس کنید یا موتور دیگری انتخاب کنید", size = 13.sp, color = sx.textDim)
             }
             ConnectionState.DISCONNECTED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.LockOpen, null, tint = if (sx.light) Color(0xFF9A3B36) else sx.bad, modifier = Modifier.size(20.dp))
+                Icon(Icons.Outlined.LockOpen, null, tint = sx.bad, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                SText("محافظت نشده", size = 19.sp, weight = FontWeight.SemiBold, color = if (sx.light) Color(0xFF9A3B36) else sx.bad)
+                SText("محافظت نشده", size = 19.sp, weight = FontWeight.SemiBold, color = sx.bad)
             }
         }
     }
@@ -681,7 +682,14 @@ internal fun RoundIconButtonFlat(
     tint: androidx.compose.ui.graphics.Color = LocalSx.current.text,
     iconSize: androidx.compose.ui.unit.Dp = 26.dp,
 ) {
-    Box(modifier.size(48.dp).clip(CircleShape).sxClick(onClick), contentAlignment = Alignment.Center) {
+    val sx = LocalSx.current
+    Box(
+        modifier.size(48.dp).clip(CircleShape)
+            .background(sx.glassFillHigh)
+            .border(1.dp, sx.hairline.copy(alpha = 0.7f), CircleShape)
+            .sxClick(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(icon, description, tint = tint, modifier = Modifier.size(iconSize))
     }
 }

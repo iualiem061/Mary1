@@ -38,8 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,7 +73,7 @@ internal fun SubPage(
     val sx = LocalSx.current
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Column(Modifier.fillMaxSize().background(sx.bgTop)) {
+    Column(Modifier.fillMaxSize()) {
         PageHeader(title, onBack, subtitle, Modifier.padding(top = top), actions)
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -167,7 +170,7 @@ internal fun SToggleRow(icon: ImageVector?, title: String, subtitle: String?, ch
 /** Hairline inset to line up with the row text. */
 @Composable
 internal fun RowDivider(inset: Dp = 64.dp) {
-    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.stroke))
+    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f)))
 }
 
 @Composable
@@ -182,40 +185,47 @@ internal fun SButton(
 ) {
     val sx = LocalSx.current
     val base = color ?: sx.accent
-    val shape = RoundedCornerShape(sx.radius.coerceIn(12.dp, 18.dp))
-    val bg = when {
-        !enabled -> sx.surfaceHigh
-        primary -> base
-        else -> base.copy(alpha = 0.12f)
-    }
-    val fg = when {
-        !enabled -> sx.textFaint
-        primary -> if (color == null) sx.onAccent else Color.White
-        else -> base
-    }
+    val shape = RoundedCornerShape(50)
     Row(
-        modifier.clip(shape).background(bg)
+        modifier
+            .clip(shape)
+            .then(
+                if (primary && enabled) Modifier
+                    .shadow(8.dp, shape, ambientColor = base.copy(alpha = 0.35f), spotColor = base.copy(alpha = 0.45f))
+                    .background(Brush.verticalGradient(listOf(base, lerp(base, Color.Black, 0.16f))))
+                else Modifier
+                    .background(if (enabled) base.copy(alpha = 0.12f) else sx.glassFillHigh)
+            )
+            .then(if (!primary && enabled) Modifier.border(1.dp, sx.hairline.copy(alpha = 0.8f), shape) else Modifier)
             .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
-            .defaultMinSize(minHeight = 46.dp)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = fgColor(sx, primary, enabled, color), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        SText(text, size = 14.5.sp, weight = FontWeight.Bold, color = fg)
+        SText(text, size = 14.5.sp, weight = FontWeight.Bold, color = fgColor(sx, primary, enabled, color))
     }
 }
 
-/** Soft notice card (info, success, warning). */
+private fun fgColor(sx: SxColors, primary: Boolean, enabled: Boolean, color: Color?): Color = when {
+    !enabled -> sx.textFaint
+    primary -> if (color == null) sx.onAccent else Color.White
+    else -> sx.accent
+}
+
+/** Soft notice card (info, success, warning) on tinted glass. */
 @Composable
 internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = LocalSx.current.accent, icon: ImageVector = Icons.Outlined.Info) {
     val sx = LocalSx.current
+    val shape = RoundedCornerShape(sx.radius.coerceAtMost(20.dp))
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(sx.radius.coerceAtMost(18.dp)))
+        modifier.fillMaxWidth().clip(shape)
             .background(tone.copy(alpha = if (sx.light) 0.09f else 0.15f))
+            .border(1.dp, tone.copy(alpha = if (sx.light) 0.22f else 0.32f), shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -239,10 +249,10 @@ internal fun SField(
     password: Boolean = false,
 ) {
     val sx = LocalSx.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
-        modifier.fillMaxWidth().clip(shape).background(sx.surfaceHigh.copy(alpha = if (sx.light) 0.7f else 1f))
-            .border(1.dp, sx.stroke, shape)
+        modifier.fillMaxWidth().clip(shape).background(sx.glassFillHigh)
+            .border(1.dp, sx.hairline.copy(alpha = 0.8f), shape)
             .defaultMinSize(minHeight = minHeight)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
@@ -270,16 +280,24 @@ internal fun SField(
     }
 }
 
-/** Segmented control (two to five options). */
+/** Segmented control (two to five options), iOS capsule on glass. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val sx = LocalSx.current
-    Row(Modifier.then(modifier).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(sx.surfaceHigh.copy(alpha = 0.7f)).padding(4.dp)) {
+    val shape = RoundedCornerShape(50)
+    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.glassFill).border(1.dp, sx.hairline.copy(alpha = 0.8f), shape).padding(4.dp)) {
         options.forEach { o ->
             val on = o == selected
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                    .background(if (on) sx.surface else Color.Transparent)
+                Modifier.weight(1f).clip(shape)
+                    .background(
+                        when {
+                            on && sx.light -> Color.White
+                            on -> Color.White.copy(alpha = 0.16f)
+                            else -> Color.Transparent
+                        }
+                    )
+                    .then(if (on) Modifier.border(1.dp, sx.specular.copy(alpha = 0.5f), shape) else Modifier)
                     .sxClick { onSelect(o) }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -306,10 +324,10 @@ internal fun SRadioRow(title: String, subtitle: String?, selected: Boolean, onCl
     }
 }
 
-/** Small coloured tag ("متصل", "پیشنهادی"). */
+/** Small coloured tag ("متصل", "پیشنهادی") on a glass capsule. */
 @Composable
 internal fun STag(text: String, color: Color = LocalSx.current.accent) {
-    Box(Modifier.clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         SText(text, size = 11.sp, color = color, weight = FontWeight.SemiBold)
     }
 }

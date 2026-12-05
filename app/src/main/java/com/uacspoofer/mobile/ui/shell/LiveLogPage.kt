@@ -83,7 +83,7 @@ internal fun LiveLogPage(onBack: () -> Unit) {
 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Column(Modifier.fillMaxSize().background(sx.bgTop).padding(top = top)) {
+    Column(Modifier.fillMaxSize().padding(top = top)) {
         PageHeader("لاگ زنده", onBack, "رویدادهای برنامه، سرویس VPN و موتورها، لحظه به لحظه") {
             LiveDot()
         }

@@ -1,5 +1,6 @@
 package com.uacspoofer.mobile.ui.shell
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,11 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -35,7 +35,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -45,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,10 +61,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.animateFloatAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uacspoofer.mobile.R
 import com.uacspoofer.mobile.simorgh.PowerMode
 import com.uacspoofer.mobile.ui.CountryFlagResources
+import androidx.compose.ui.graphics.drawscope.Stroke
 
 val Vazir = FontFamily(
     Font(R.font.vazirmatn_ui_fd_regular, FontWeight.Normal),
@@ -90,9 +96,19 @@ data class SxColors(
     val compact: Boolean,
     val button: ButtonStyle,
     val anim: AnimLevel,
+    /** Translucent glass fill for cards and chrome. */
+    val glassFill: Color = Color.White.copy(alpha = 0.07f),
+    /** Brighter glass fill for pressed/raised pieces (dock, segmented, disc). */
+    val glassFillHigh: Color = Color.White.copy(alpha = 0.13f),
+    /** Hairline glass border (bottom of the edge light). */
+    val hairline: Color = Color.White.copy(alpha = 0.16f),
+    /** Top edge of the glass border, where the specular light lands. */
+    val specular: Color = Color.White.copy(alpha = 0.25f),
+    /** Aurora glow behind the glass; AMOLED turns it off. */
+    val glow: Boolean = true,
     /** Bottom bar and other chrome. */
-    val nav: Color = surface,
-    /** Map sea / land / borders (ExpressVPN-style flat map). */
+    val nav: Color = glassFill,
+    /** Map sea / land / borders (flat map behind the glass). */
     val mapSea: Color = Color(0xFFD3E3E0),
     val mapLand: Color = Color.White,
     val mapBorder: Color = Color(0xFFD3E3E0),
@@ -103,39 +119,49 @@ data class SxColors(
 
 val LocalSx = staticCompositionLocalOf { lightColors(ShellPrefs(), AnimLevel.FULL) }
 
-/** The approved accent ("Express green"); dark theme uses its bright variant. */
-private const val EXPRESS_GREEN = 0xFF1F7A5CL
-private val EXPRESS_GREEN_DARK = Color(0xFF4CD4A0)
-
+/**
+ * Liquid Glass dark shell: deep ink-navy backdrop, translucent glass surfaces with a lit top
+ * edge, iOS-blue accent. AMOLED drops the aurora glow and lowers the glass alphas.
+ */
 private fun darkColors(p: ShellPrefs, amoled: Boolean, anim: AnimLevel): SxColors {
-    val accent = if (p.accent == EXPRESS_GREEN) EXPRESS_GREEN_DARK else lerp(Color(p.accent), Color.White, 0.18f)
-    val bg = if (amoled) Color(0xFF000000) else Color(0xFF14232B)
+    val accent = lerp(Color(p.accent), Color.White, 0.12f)
+    val bg = if (amoled) Color(0xFF000000) else Color(0xFF0D1728)
     return SxColors(
-        light = false, bgTop = bg, bgBottom = bg,
-        surface = if (amoled) Color(0xFF111A1F) else Color(0xFF1C2F38),
-        surfaceHigh = if (amoled) Color(0xFF1B262C) else Color(0xFF24414C),
-        stroke = if (amoled) Color(0xFF22303A) else Color(0xFF28404B),
-        text = Color(0xFFEEF3F4), textDim = Color(0xFF9AABB2), textFaint = Color(0xFF6E828B),
-        accent = accent, onAccent = Color(0xFF0E2A20),
-        good = accent, warn = Color(0xFFE0A100), bad = Color(0xFFE57373),
+        light = false, bgTop = bg, bgBottom = if (amoled) bg else Color(0xFF060C18),
+        surface = if (amoled) Color(0xFF10141C) else Color(0xFF1A2740),
+        surfaceHigh = if (amoled) Color(0xFF1A1F29) else Color(0xFF24345A),
+        stroke = if (amoled) Color(0xFF1E2430) else Color(0xFF2C3B5C),
+        text = Color(0xFFF1F5FD), textDim = Color(0xFFA9B7D2), textFaint = Color(0xFF6D7B96),
+        accent = accent, onAccent = Color.White,
+        good = Color(0xFF30D158), warn = Color(0xFFFFB020), bad = Color(0xFFFF6961),
         radius = p.radius.dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
-        nav = if (amoled) Color(0xFF0B1013) else Color(0xFF182A33),
-        mapSea = if (amoled) Color(0xFF0B1013) else Color(0xFF18303A),
-        mapLand = if (amoled) Color(0xFF2A3338) else Color(0xFF454B4E),
-        mapBorder = if (amoled) Color(0xFF0B1013) else Color(0xFF18303A),
+        glassFill = Color.White.copy(alpha = if (amoled) 0.05f else 0.07f),
+        glassFillHigh = Color.White.copy(alpha = if (amoled) 0.09f else 0.13f),
+        hairline = Color.White.copy(alpha = if (amoled) 0.12f else 0.16f),
+        specular = Color.White.copy(alpha = if (amoled) 0.18f else 0.25f),
+        glow = !amoled,
+        nav = Color.White.copy(alpha = if (amoled) 0.05f else 0.07f),
+        mapSea = if (amoled) Color(0xFF0A1016) else Color(0xFF0E1A2E),
+        mapLand = if (amoled) Color(0xFF2A2A30) else Color(0xFF2A3A5A),
+        mapBorder = if (amoled) Color(0xFF0A1016) else Color(0xFF182742),
     )
 }
 
+/** Liquid Glass light shell: cool daylight backdrop, milk-white glass, same accent. */
 private fun lightColors(p: ShellPrefs, anim: AnimLevel): SxColors {
     val accent = Color(p.accent)
     return SxColors(
-        light = true, bgTop = Color(0xFFF4F3EE), bgBottom = Color(0xFFF4F3EE),
-        surface = Color.White, surfaceHigh = Color(0xFFEFEEE8),
-        stroke = Color(0xFFE6E5DF), text = Color(0xFF1B2B2A), textDim = Color(0xFF6B7775),
-        textFaint = Color(0xFF9AA19F), accent = accent, onAccent = Color.White,
-        good = Color(0xFF1F7A5C), warn = Color(0xFFC98A00), bad = Color(0xFFC0504D),
+        light = true, bgTop = Color(0xFFF0F3F9), bgBottom = Color(0xFFE7EDF6),
+        surface = Color.White, surfaceHigh = Color(0xFFEDF1F8),
+        stroke = Color(0xFFDCE3EF), text = Color(0xFF111C33), textDim = Color(0xFF586680), textFaint = Color(0xFF939DB3),
+        accent = accent, onAccent = Color.White,
+        good = Color(0xFF1F8A4C), warn = Color(0xFFC77700), bad = Color(0xFFC0504D),
         radius = p.radius.dp, textScale = p.textScale, compact = p.compact, button = p.button, anim = anim,
-        nav = Color.White,
+        glassFill = Color.White.copy(alpha = 0.78f),
+        glassFillHigh = Color.White.copy(alpha = 0.92f),
+        hairline = Color.Black.copy(alpha = 0.10f),
+        specular = Color.White.copy(alpha = 0.95f),
+        nav = Color.White.copy(alpha = 0.78f),
     )
 }
 
@@ -261,9 +287,31 @@ fun SText(
 
 fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius), highlight: Boolean = false): Modifier =
     this
-        .then(if (sx.light) Modifier.shadow(1.5.dp, shape, clip = true, ambientColor = CARD_SHADOW, spotColor = CARD_SHADOW) else Modifier.clip(shape))
-        .background(if (highlight) lerp(sx.surface, sx.accent, 0.08f) else sx.surface)
-        .then(if (highlight) Modifier.border(1.dp, sx.accent.copy(alpha = 0.45f), shape) else Modifier)
+        .then(if (sx.light) Modifier.shadow(2.dp, shape, clip = true, ambientColor = CARD_SHADOW, spotColor = CARD_SHADOW) else Modifier.clip(shape))
+        .background(if (highlight) lerp(sx.glassFill, sx.accent, 0.24f) else sx.glassFill)
+        .border(
+            1.dp,
+            if (highlight) Brush.verticalGradient(listOf(sx.accent.copy(alpha = 0.55f), sx.accent.copy(alpha = 0.25f)))
+            else Brush.verticalGradient(listOf(sx.specular, sx.hairline)),
+            shape,
+        )
+
+/**
+ * Liquid Glass backdrop behind every screen: a deep vertical gradient plus soft accent/cyan
+ * aurora glows, which the translucent glass surfaces pick up. AMOLED skips the glow.
+ */
+fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawBehind {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return@drawBehind
+    drawRect(Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom)))
+    if (sx.glow) {
+        val dim = if (sx.light) 0.5f else 1f
+        drawCircle(Brush.radialGradient(listOf(sx.accent.copy(alpha = 0.16f * dim), Color.Transparent), center = Offset(w * 0.5f, -h * 0.12f), radius = h * 0.75f))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF64D2FF).copy(alpha = 0.09f * dim), Color.Transparent), center = Offset(w * 0.12f, h * 0.62f), radius = h * 0.55f))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF5E5CE6).copy(alpha = 0.07f * dim), Color.Transparent), center = Offset(w * 0.88f, h * 0.78f), radius = h * 0.5f))
+    }
+}
 
 private val CARD_SHADOW = Color(0x33000000)
 
@@ -279,7 +327,7 @@ fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
     val res = remember(code) { CountryFlagResources.drawableFor(code) }
     val shape = RoundedCornerShape(size * 0.22f)
     Box(
-        modifier.size(width = size * 1.3f, height = size).clip(shape).background(sx.surfaceHigh),
+        modifier.size(width = size * 1.3f, height = size).clip(shape).background(sx.glassFillHigh).border(1.dp, sx.hairline.copy(alpha = 0.6f), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (res != null) {
@@ -294,8 +342,9 @@ fun FlagBox(code: String?, size: Dp = 28.dp, modifier: Modifier = Modifier) {
 fun IconBox(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 44.dp, tint: Color = LocalSx.current.accent, filled: Boolean = false) {
     val sx = LocalSx.current
     Box(
-        modifier.size(size).clip(RoundedCornerShape(sx.radius.coerceAtMost(16.dp)))
-            .background(if (filled) tint else tint.copy(alpha = 0.14f)),
+        modifier.size(size).clip(CircleShape)
+            .background(if (filled) tint else tint.copy(alpha = 0.14f))
+            .border(1.dp, if (filled) tint.copy(alpha = 0.45f) else sx.hairline.copy(alpha = 0.55f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = if (filled) sx.onAccent else tint, modifier = Modifier.size(size * 0.5f))
@@ -307,7 +356,7 @@ fun PingPill(ms: Long?, modifier: Modifier = Modifier, measuring: Boolean = fals
     val sx = LocalSx.current
     val color = sx.pingColor(ms, timedOut = failed && ms == null)
     Row(
-        modifier.clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(7.dp).background(color, CircleShape))
@@ -326,10 +375,12 @@ fun PingPill(ms: Long?, modifier: Modifier = Modifier, measuring: Boolean = fals
 fun SChip(text: String, modifier: Modifier = Modifier, selected: Boolean = false, icon: ImageVector? = null, color: Color? = null, onClick: (() -> Unit)? = null) {
     val sx = LocalSx.current
     val tint = color ?: if (selected) sx.accent else sx.textDim
+    val shape = RoundedCornerShape(50)
     Row(
         modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) sx.accent.copy(alpha = 0.18f) else (color?.copy(alpha = 0.12f) ?: sx.surfaceHigh.copy(alpha = 0.7f)))
+            .clip(shape)
+            .background(if (selected) sx.accent.copy(alpha = 0.18f) else (color?.copy(alpha = 0.12f) ?: sx.glassFillHigh))
+            .border(1.dp, if (selected) sx.accent.copy(alpha = 0.35f) else sx.hairline.copy(alpha = 0.7f), shape)
             .then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -342,18 +393,28 @@ fun SChip(text: String, modifier: Modifier = Modifier, selected: Boolean = false
     }
 }
 
+/** iOS-style capsule switch: accent track when on, white knob that mirrors in RTL. */
 @Composable
 fun SToggle(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val sx = LocalSx.current
-    Switch(
-        checked = checked,
-        onCheckedChange = onChange,
-        enabled = enabled,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White, checkedTrackColor = sx.accent, checkedBorderColor = sx.accent,
-            uncheckedThumbColor = sx.textDim, uncheckedTrackColor = sx.surfaceHigh, uncheckedBorderColor = sx.stroke,
-        ),
-    )
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val p by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
+    val track = lerp(if (sx.light) Color(0xFFD6DCE8) else sx.glassFillHigh, sx.accent, p)
+    val knobD = 32.dp - 8.dp
+    Canvas(
+        Modifier
+            .width(52.dp).height(32.dp)
+            .toggleable(value = checked, onValueChange = onChange, enabled = enabled, role = Role.Switch)
+    ) {
+        val trackR = CornerRadius(size.height / 2f)
+        drawRoundRect(color = track, cornerRadius = trackR)
+        if (!checked) drawRoundRect(color = sx.hairline, cornerRadius = trackR, style = Stroke(1.dp.toPx()))
+        val pad = 4.dp.toPx()
+        val x0 = pad
+        val x1 = size.width - knobD.toPx() - pad
+        val knobX = if (rtl) x1 + (x0 - x1) * p else x0 + (x1 - x0) * p
+        drawCircle(Color.White, radius = knobD.toPx() / 2f, center = Offset(knobX + knobD.toPx() / 2f, size.height / 2f))
+    }
 }
 
 @Composable
@@ -368,7 +429,7 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: @Compos
 fun RoundIconButton(icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 48.dp, tint: Color = LocalSx.current.text) {
     val sx = LocalSx.current
     Box(
-        modifier.size(size).sxCard(sx, RoundedCornerShape(sx.radius.coerceAtLeast(12.dp))).sxClick(onClick),
+        modifier.size(size).sxCard(sx, CircleShape).sxClick(onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
 }
@@ -383,7 +444,7 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, actions: @Composab
 
 @Composable
 fun DividerLine(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(1.dp).background(LocalSx.current.stroke))
+    Box(modifier.fillMaxWidth().height(1.dp).background(LocalSx.current.hairline))
 }
 
 @Composable

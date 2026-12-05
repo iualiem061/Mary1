@@ -29,6 +29,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -153,7 +156,7 @@ internal fun SimorghShell(
         val content = remember(topInset, bottom) { PaddingValues(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottom + navHeight + 16.dp) }
         // Home draws its hero under the status bar itself.
         val homePadding = remember(bottom) { PaddingValues(bottom = bottom + navHeight + 16.dp) }
-        Box(Modifier.fillMaxSize().background(sx.bgTop)) {
+        Box(Modifier.fillMaxSize().sxBackdrop(sx)) {
             val holder = rememberSaveableStateHolder()
             holder.SaveableStateProvider(tab) {
                 when (tab) {
@@ -173,8 +176,9 @@ internal fun SimorghShell(
                 }
             }
             // Status bar scrim so scrolled content never runs under the clock and icons.
+            // Translucent so the aurora glow keeps breathing through it.
             if (tab != TAB_HOME) {
-                Box(Modifier.fillMaxWidth().height(topInset).background(sx.bgTop).zIndex(2f))
+                Box(Modifier.fillMaxWidth().height(topInset).background(sx.bgTop.copy(alpha = 0.86f)).zIndex(2f))
             }
             BottomNav(tab, { tab = it }, Modifier.align(Alignment.BottomCenter), bottom, navHeight)
             val pageDur = if (sx.anim == AnimLevel.OFF) 0 else 220
@@ -211,7 +215,7 @@ internal fun SimorghShell(
                 exit = fadeOut(tween(150)),
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + navHeight + 16.dp).zIndex(6f),
             ) {
-                Box(Modifier.clip(RoundedCornerShape(14.dp)).background(sx.surfaceHigh).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Box(Modifier.clip(RoundedCornerShape(50)).background(sx.glassFillHigh).border(1.dp, sx.hairline.copy(alpha = 0.7f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp)) {
                     SText("برای خروج، دوباره «بازگشت» را بزنید", size = 13.sp)
                 }
             }
@@ -235,41 +239,51 @@ private fun SystemBarsFor(light: Boolean) {
     }
 }
 
+/**
+ * Liquid Glass dock: a detached floating capsule over the aurora, with a lit top edge and a
+ * glass pill behind the selected item. The tab content above stays untouched.
+ */
 @Composable
 private fun BottomNav(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier, bottomInset: Dp, height: Dp) {
     val sx = LocalSx.current
-    Column(modifier.fillMaxWidth().background(sx.nav)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(sx.stroke))
-        Row(
-            Modifier.fillMaxWidth().height(height).padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NAV.forEachIndexed { i, item ->
-                val on = i == selected
-                Column(
+    val dock = RoundedCornerShape(50)
+    Row(
+        modifier
+            .padding(start = 16.dp, end = 16.dp, bottom = bottomInset + 10.dp)
+            .fillMaxWidth()
+            .then(if (sx.light) Modifier.shadow(4.dp, dock, clip = true) else Modifier.shadow(10.dp, dock, ambientColor = Color(0x40000000), spotColor = Color(0x59000000)))
+            .clip(dock)
+            .background(sx.glassFillHigh)
+            .border(1.dp, Brush.verticalGradient(listOf(sx.specular, sx.hairline)), dock)
+            .padding(horizontal = 8.dp, vertical = 7.dp)
+            .height(height - 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NAV.forEachIndexed { i, item ->
+            val on = i == selected
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable(interactionSource = null, indication = null) { onSelect(i) }
+                    .semantics { this.selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
                     Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(interactionSource = null, indication = null) { onSelect(i) }
-                        .semantics { this.selected = on },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                        .clip(dock)
+                        .background(if (on) sx.accent.copy(alpha = 0.16f) else Color.Transparent)
+                        .then(if (on) Modifier.border(1.dp, sx.accent.copy(alpha = 0.30f), dock) else Modifier)
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (on) sx.accent.copy(alpha = 0.14f) else Color.Transparent)
-                            .padding(horizontal = 18.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(if (on) item.selectedIcon else item.icon, null, tint = if (on) sx.text else sx.textDim, modifier = Modifier.size(24.dp))
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    SText(item.label, size = 11.5.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.text else sx.textDim)
+                    Icon(if (on) item.selectedIcon else item.icon, null, tint = if (on) sx.accent else sx.textDim, modifier = Modifier.size(24.dp))
                 }
+                Spacer(Modifier.height(3.dp))
+                SText(item.label, size = 11.5.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.text else sx.textDim)
             }
         }
-        Spacer(Modifier.height(bottomInset))
     }
 }
 

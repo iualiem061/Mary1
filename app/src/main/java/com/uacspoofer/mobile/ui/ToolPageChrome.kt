@@ -47,12 +47,12 @@ import com.uacspoofer.mobile.ui.shell.Vazir
  * pages keep their bodies; [accent]/[icon] are accepted and ignored by the header.
  */
 
-/** Flat page background in the shell palette. */
+/** Transparent page background: the host route already paints the Liquid Glass backdrop. */
 @Composable
 internal fun ToolPageBackground(accent: Color, content: @Composable () -> Unit) {
     val sx = LocalSx.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Box(Modifier.fillMaxSize().background(sx.bgTop)) { content() }
+        Box(Modifier.fillMaxSize()) { content() }
     }
 }
 

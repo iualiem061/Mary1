@@ -76,7 +76,7 @@ internal fun RouteHost(
     val pagePadding = remember(topInset, bottomInset) {
         PaddingValues(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp)
     }
-    Box(Modifier.fillMaxSize().background(sx.bgTop)) {
+    Box(Modifier.fillMaxSize().sxBackdrop(sx)) {
         when (route) {
             // One screen for every way in (home location card, servers button, profile).
             Route.LOCATIONS, Route.SERVERS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding)

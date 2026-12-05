@@ -35,7 +35,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,35 +51,40 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.uacspoofer.mobile.core.ConnectionState
 
-/** Hero palette per theme and state (approved mockup colours). */
+/** Hero palette per theme and state: Liquid Glass rings tinted by the connection state. */
 private data class HeroColors(val band: Color, val outer: Color, val middle: Color, val inner: Color)
 
-private fun heroColors(light: Boolean, state: ConnectionState): HeroColors = when {
-    light && state == ConnectionState.CONNECTED -> HeroColors(Color(0xFFD9E85A), Color(0xFFC7DC3E), Color(0xFFB4D132), Color(0xFF9EC42A))
-    light && state == ConnectionState.CONNECTING -> HeroColors(Color(0xFFEEF1DA), Color(0xFFE5EBC4), Color(0xFFDAE3AA), Color(0xFFCDDA8E))
-    light && state == ConnectionState.ERROR -> HeroColors(Color(0xFFF2E8E6), Color(0xFFEBDCDA), Color(0xFFE3CDCA), Color(0xFFD9BDB9))
-    light -> HeroColors(Color(0xFFEBE9E2), Color(0xFFE2E0D8), Color(0xFFD6D4CB), Color(0xFFC9C7BE))
-    state == ConnectionState.CONNECTED -> HeroColors(Color(0xFF1C3D33), Color(0xFF23503F), Color(0xFF2A6550), Color(0xFF327B60))
-    state == ConnectionState.CONNECTING -> HeroColors(Color(0xFF1B3A3E), Color(0xFF214A49), Color(0xFF285854), Color(0xFF2F665F))
-    state == ConnectionState.ERROR -> HeroColors(Color(0xFF33262A), Color(0xFF3E2C30), Color(0xFF4A3237), Color(0xFF55383D))
-    else -> HeroColors(Color(0xFF1B3540), Color(0xFF22404C), Color(0xFF2A4C59), Color(0xFF335866))
+private fun heroColors(sx: SxColors, state: ConnectionState): HeroColors = when {
+    state == ConnectionState.CONNECTED -> HeroColors(Color.Transparent, sx.accent.copy(alpha = 0.08f), sx.accent.copy(alpha = 0.14f), sx.accent.copy(alpha = 0.20f))
+    state == ConnectionState.CONNECTING -> HeroColors(Color.Transparent, Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.13f))
+    state == ConnectionState.ERROR -> HeroColors(Color.Transparent, sx.bad.copy(alpha = 0.07f), sx.bad.copy(alpha = 0.11f), sx.bad.copy(alpha = 0.15f))
+    else -> HeroColors(Color.Transparent, Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.10f))
 }
 
 /**
- * The hero: a flat band with three concentric arcs (lime when connected, grey when not).
- * Colours cross-fade once per state change; while connecting (full animation only) a soft
- * ring ripples out. Everything is read in the draw phase from cached geometry.
+ * The hero: translucent glass rings over a soft accent glow; the glow breathes only while
+ * connecting (full animation only), and everything is read in the draw phase from cached
+ * geometry. Connected turns the glass accent-blue; errors tint it warm.
  */
 @Composable
 fun HeroArcs(state: ConnectionState, modifier: Modifier = Modifier) {
     val sx = LocalSx.current
-    // State colours switch instantly (no cross-fade lag after a tap).
-    val c = heroColors(sx.light, state)
+    val c = heroColors(sx, state)
     val hero = sx.hero
-    val band = c.band
     val outer = c.outer
     val middle = c.middle
     val inner = c.inner
+    val glowColor = when (state) {
+        ConnectionState.CONNECTED -> sx.accent
+        ConnectionState.ERROR -> sx.bad
+        else -> sx.accent
+    }
+    val glowAlpha = when (state) {
+        ConnectionState.CONNECTED -> 0.20f
+        ConnectionState.CONNECTING -> 0.12f
+        ConnectionState.ERROR -> 0.12f
+        else -> 0.06f
+    }
     val ripple: State<Float> = if (state == ConnectionState.CONNECTING && sx.anim == AnimLevel.FULL) {
         rememberInfiniteTransition(label = "hero-ripple")
             .animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart), label = "r")
@@ -98,14 +105,14 @@ fun HeroArcs(state: ConnectionState, modifier: Modifier = Modifier) {
             onDrawBehind {
                 when (hero) {
                     HeroStyle.ARCS -> {
-                        drawRect(band)
+                        // Liquid glow behind the glass rings.
+                        drawCircle(Brush.radialGradient(listOf(glowColor.copy(alpha = glowAlpha), Color.Transparent), center = center, radius = r1 * 1.25f))
                         drawCircle(outer, r1, center)
                         drawCircle(middle, r2, center)
                         drawCircle(inner, r3, center)
                     }
                     HeroStyle.SOLID -> drawRect(middle)
                     HeroStyle.MINIMAL -> {
-                        drawRect(band)
                         drawCircle(inner, r1, center, style = Stroke(thin))
                         drawCircle(inner, r2, center, style = Stroke(thin))
                         drawCircle(inner, r3, center, style = Stroke(thin))
@@ -140,13 +147,11 @@ fun PowerButton(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modif
     StateHaptics(state, view)
     val style = sx.button
     val connected = state == ConnectionState.CONNECTED
-    val baseDisc = if (sx.light) Color.White else Color(0xFF24414C)
-    // SOFT: white/slate disc (ExpressVPN). FILLED: accent disc once connected.
-    // RING: hollow disc with a state-coloured ring. PLAIN: flat disc, no shadow.
+    // SOFT: Liquid Glass disc with a lit top edge. FILLED: accent gradient once connected.
+    // RING: hollow glass with a state-coloured ring. PLAIN: flat glass, no shadow.
     val disc = when {
-        style == ButtonStyle.FILLED && connected -> sx.accent
-        style == ButtonStyle.RING -> sx.bgTop
-        else -> baseDisc
+        style == ButtonStyle.RING -> Color.Transparent
+        else -> if (sx.light) Color.White else sx.glassFillHigh
     }
     val glyph = if (style == ButtonStyle.FILLED && connected) sx.onAccent else iconColor
     val ring = diameter + 14.dp
@@ -178,12 +183,28 @@ fun PowerButton(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modif
         contentAlignment = Alignment.Center,
     ) {
         if (busy) BusyRing(ring, if (state == ConnectionState.DISCONNECTING) sx.warn else sx.accent, sx.anim)
+        val elevation = when {
+            style == ButtonStyle.PLAIN || style == ButtonStyle.RING -> 0.dp
+            style == ButtonStyle.FILLED && connected -> 14.dp
+            else -> 8.dp
+        }
+        val filledGlow = style == ButtonStyle.FILLED && connected
         Box(
             Modifier
                 .size(diameter)
-                .shadow(if (style == ButtonStyle.PLAIN || style == ButtonStyle.RING) 0.dp else 10.dp, CircleShape, clip = true)
-                .background(disc)
-                .then(if (style == ButtonStyle.RING) Modifier.border(3.dp, iconColor, CircleShape) else Modifier)
+                .shadow(
+                    elevation, CircleShape, clip = true,
+                    ambientColor = if (filledGlow) sx.accent.copy(alpha = 0.38f) else Color(0x42000000),
+                    spotColor = if (filledGlow) sx.accent.copy(alpha = 0.48f) else Color(0x59000000),
+                )
+                .then(
+                    if (filledGlow) Modifier.background(Brush.verticalGradient(listOf(sx.accent, lerp(sx.accent, Color.Black, 0.20f))))
+                    else Modifier.background(disc)
+                )
+                .then(
+                    if (style == ButtonStyle.RING) Modifier.border(3.dp, iconColor, CircleShape)
+                    else Modifier.border(1.dp, Brush.verticalGradient(listOf(sx.specular, sx.hairline)), CircleShape)
+                )
                 .indication(source, androidx.compose.material3.ripple(bounded = true)),
             contentAlignment = Alignment.Center,
         ) {
