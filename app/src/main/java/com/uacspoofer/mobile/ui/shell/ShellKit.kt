@@ -357,7 +357,7 @@ internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String,
             val on = o == selected
             Box(
                 Modifier.weight(1f).clip(shape)
-                    .background(if (on) sx.accent else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+                    .background(if (on) sx.accent else Color.Transparent)
                     .sxClick { onSelect(o) }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
