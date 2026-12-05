@@ -121,7 +121,10 @@ jobs:
       - name: Publish APK to apk-builds branch
         if: github.ref == 'refs/heads/main'
         run: |
-          mkdir /tmp/out && cp app/build/outputs/apk/release/*.apk /tmp/out/
+          # The universal APK (~230 MB) exceeds GitHub's 100 MB per-file limit on git branches,
+          # so the branch carries the two ABI APKs; the universal APK is published via Releases.
+          mkdir /tmp/out
+          cp app/build/outputs/apk/release/*-armeabi-v7a.apk app/build/outputs/apk/release/*-arm64-v8a.apk /tmp/out/
           cd /tmp/out
           git init -q -b apk-builds
           git -c user.name=fxvpn-ci -c user.email=ci@users.noreply.github.com add -A
