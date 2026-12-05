@@ -61,13 +61,13 @@ internal const val TAB_ENGINES = 2
 internal const val TAB_SPEED = 3
 internal const val TAB_PROFILE = 4
 
-/** Floating dock height + breathing room: the inset every zone body respects. */
-private val BAR_INSET = 108.dp
+/** Command rail height + breathing room: the inset every zone body respects. */
+private val BAR_INSET = 86.dp
 
 /**
- * App shell, FX Expressive layout: the floating dock (five destinations, sliding pill
- * indicator) carries the app; full-screen pages (engine settings, tools, support) still
- * slide in over it on a back stack and the dock hides while a page is open.
+ * App shell, FX Vista layout: the flat command rail (five destinations, sliding accent
+ * underline on the top hairline) carries the app; full-screen pages (engine settings,
+ * tools, support) slide in over it on a back stack and the rail hides while a page is open.
  */
 @Composable
 internal fun SimorghShell(
@@ -167,24 +167,14 @@ internal fun SimorghShell(
             if (tab != TAB_HOME) {
                 Box(Modifier.fillMaxWidth().height(topInset).background(sx.bgTop).zIndex(2f))
             }
-            // Content scrolls under the floating dock by design (the M3 Expressive
-            // floating-nav pattern); a soft scrim above it makes the layering read as
-            // intentional instead of a hard clip.
+            // The flat rail is opaque; content scrolls under it and simply ends below it.
             AnimatedVisibility(
                 visible = top == null,
                 enter = fadeIn(FxMotion.effects(anim)),
                 exit = fadeOut(FxMotion.effects(anim)),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 6.dp).zIndex(3f),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).zIndex(3f),
             ) {
-                Column {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(26.dp)
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, lerp(sx.bgBottom, sx.bgTop, 0.4f).copy(alpha = 0.85f)))),
-                    )
-                    FxDock(tab, { tab = it })
-                }
+                FxDock(tab, { tab = it })
             }
             AnimatedContent(
                 targetState = top,

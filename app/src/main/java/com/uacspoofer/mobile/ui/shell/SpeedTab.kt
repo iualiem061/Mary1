@@ -1,17 +1,18 @@
 package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,21 +20,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GppGood
-import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.outlined.Waves
-import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -74,6 +69,7 @@ import kotlin.math.log10
 import kotlin.math.max
 
 private val TICKS = listOf(0, 1, 5, 10, 50, 100, 250, 500, 1000)
+private val UP_TINT = Color(0xFF64D2FF)
 
 /** Log scale 0..1000 Mbps -> 0..1, with 0 pinned to the start. */
 private fun gaugeFraction(mbps: Double): Float {
@@ -82,6 +78,11 @@ private fun gaugeFraction(mbps: Double): Float {
     return v.toFloat().coerceIn(0f, 1f)
 }
 
+/**
+ * FX Vista «تست سرعت»: a full instrument page — underline provider tabs, a hairline
+ * gauge with a glowing needle value, flat metric read-outs separated by hairlines, and
+ * the history chart drawn straight on the stage.
+ */
 @Composable
 fun SpeedTab(contentPadding: PaddingValues) {
     val context = LocalContext.current
@@ -95,39 +96,29 @@ fun SpeedTab(contentPadding: PaddingValues) {
     val tunnel = connection == ConnectionState.CONNECTED
     val last = history.firstOrNull { it.provider == provider }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item(key = "title") { ScreenTitle("تست سرعت", subtitle = "اندازه‌گیری واقعی مسیر فعلی") }
         item(key = "tabs") {
-            Row(Modifier.fillMaxWidth().sxCard(sx).padding(6.dp)) {
-                SpeedProvider.entries.forEach { p ->
-                    val on = p == provider
-                    Row(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                            .background(if (on) sx.accent.copy(alpha = 0.16f) else Color.Transparent)
-                            .sxClick { if (!running) { provider = p; SpeedTestRunner.reset(p) } }
-                            .padding(vertical = 11.dp),
-                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(if (p == SpeedProvider.OOKLA) Icons.Outlined.Public else Icons.Outlined.Apartment, null, tint = if (on) sx.accent else sx.textDim, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        SText(p.titleFa, size = 14.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.accent else sx.textDim)
-                    }
-                }
+            SSegmented(SpeedProvider.entries, provider, { it.titleFa }) { p ->
+                if (!running) { provider = p; SpeedTestRunner.reset(p) }
             }
         }
         item(key = "server") {
             val server = live.server?.takeIf { live.provider == provider }
-            Row(Modifier.fillMaxWidth().sxCard(sx).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBox(Icons.Outlined.Storage)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Speed, null, tint = sx.textDim, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     SText(
                         server?.let { (if (provider == SpeedProvider.OOKLA) "Ookla · " else "") + it.label } ?: if (provider == SpeedProvider.OOKLA) "Ookla Speedtest" else "شاتل · speed-interior.shatel.ir",
-                        size = 15.sp, weight = FontWeight.Bold,
+                        size = 14.5.sp, weight = FontWeight.Medium,
                     )
                     SText(
                         if (provider == SpeedProvider.OOKLA) "انتخاب خودکار نزدیک‌ترین سرور با پینگ واقعی" else "سرور سرعت‌سنج داخلی شاتل (LibreSpeed)",
-                        size = 12.sp, color = sx.textDim,
+                        size = 11.5.sp, color = sx.textDim,
                     )
                 }
                 server?.latencyMs?.let { PingPill(it) }
@@ -157,7 +148,7 @@ fun SpeedTab(contentPadding: PaddingValues) {
         }
         item(key = "result-head") {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
-                SText("آخرین نتیجه", size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                SText("آخرین نتیجه", size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 last?.let { SText(timeLabel(it.atMs), size = 12.sp, color = sx.textDim) }
             }
         }
@@ -167,41 +158,43 @@ fun SpeedTab(contentPadding: PaddingValues) {
             val up = if (showLive) live.upMbps else last?.upMbps
             val ping = if (showLive) live.pingMs else last?.pingMs
             val jitter = if (showLive) live.jitterMs else last?.jitterMs
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Metric(Icons.Outlined.Download, "دانلود", mbps(down), "Mbps", Modifier.weight(1f), sx.accent)
-                    Metric(Icons.Outlined.Upload, "آپلود", mbps(up), "Mbps", Modifier.weight(1f), Color(0xFF6AA8FF))
+                    Box(Modifier.width(1.dp).height(74.dp).background(sx.hairline))
+                    Metric(Icons.Outlined.Upload, "آپلود", mbps(up), "Mbps", Modifier.weight(1f), UP_TINT)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DividerLine()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Metric(Icons.Outlined.SwapVert, "پینگ", ping?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "ms", Modifier.weight(1f), sx.textDim)
+                    Box(Modifier.width(1.dp).height(74.dp).background(sx.hairline))
                     Metric(Icons.Outlined.Waves, "جیتر", jitter?.let { String.format(Locale.US, "%.0f", it) } ?: "—", "ms", Modifier.weight(1f), sx.textDim)
                 }
-                Column(Modifier.fillMaxWidth().sxCard(sx)) {
-                    val serverLabel = if (showLive) live.server?.label else last?.server
-                    InfoRow("سرور", serverLabel ?: "—")
-                    DividerLine()
-                    val routeTunnel = if (showLive) live.viaTunnel else last?.viaTunnel == true
-                    val routeEngine = if (showLive) live.engine?.fa else EngineMode.entries.firstOrNull { it.id == last?.engineId }?.fa
-                    InfoRow(
-                        "مسیر",
-                        if (routeTunnel) "ایران ← تونل ${routeEngine ?: ""} ← ${countryName(location.connectedCode).ifEmpty { "خارج" }}" else "مستقیم (بدون تونل)",
-                    )
-                }
+                DividerLine()
+                val serverLabel = if (showLive) live.server?.label else last?.server
+                InfoRow("سرور", serverLabel ?: "—")
+                DividerLine()
+                val routeTunnel = if (showLive) live.viaTunnel else last?.viaTunnel == true
+                val routeEngine = if (showLive) live.engine?.fa else EngineMode.entries.firstOrNull { it.id == last?.engineId }?.fa
+                InfoRow(
+                    "مسیر",
+                    if (routeTunnel) "ایران ← تونل ${routeEngine ?: ""} ← ${countryName(location.connectedCode).ifEmpty { "خارج" }}" else "مستقیم (بدون تونل)",
+                )
             }
         }
         if (history.isNotEmpty()) {
             item(key = "hist-head") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SText("نتایج قبلی", size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    SText("نتایج قبلی", size = 16.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     Box(Modifier.size(8.dp).background(sx.accent, CircleShape)); Spacer(Modifier.width(4.dp))
                     SText("دانلود", size = 12.sp, color = sx.textDim); Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(8.dp).background(Color(0xFF6AA8FF), CircleShape)); Spacer(Modifier.width(4.dp))
+                    Box(Modifier.size(8.dp).background(UP_TINT, CircleShape)); Spacer(Modifier.width(4.dp))
                     SText("آپلود", size = 12.sp, color = sx.textDim)
                 }
             }
             item(key = "chart") { HistoryChart(history.take(12).reversed()) }
             item(key = "hist-list") {
-                Column(Modifier.fillMaxWidth().sxCard(sx)) {
+                Column(Modifier.fillMaxWidth()) {
                     history.take(10).forEachIndexed { i, r ->
                         if (i > 0) DividerLine()
                         HistoryRow(r)
@@ -210,10 +203,10 @@ fun SpeedTab(contentPadding: PaddingValues) {
             }
             item(key = "clear") {
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(14.dp)).sxClick { SpeedHistoryStore.get(context).clear() }.padding(12.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp).sxClick { SpeedHistoryStore.get(context).clear() }.padding(12.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SText("پاک کردن نتایج", size = 15.sp, color = sx.bad, weight = FontWeight.SemiBold)
+                    SText("پاک کردن نتایج", size = 14.sp, color = sx.bad, weight = FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.Outlined.DeleteOutline, null, tint = sx.bad)
                 }
@@ -227,39 +220,44 @@ private fun timeLabel(ms: Long): String {
     return "$day " + SimpleDateFormat("HH:mm", Locale.US).format(Date(ms))
 }
 
+/**
+ * The Vista gauge: a hairline semicircle with fine ticks, a thin accent arc and a needle
+ * dot; the number sits at the hub as the hero value. Tap the hub to run.
+ */
 @Composable
 private fun Gauge(value: Double, phase: SpeedPhase, onStart: () -> Unit) {
     val sx = LocalSx.current
     val target = gaugeFraction(value)
-    val frac by animateFloatAsState(target, tween(if (sx.anim == AnimLevel.OFF) 0 else 250), label = "gauge")
+    val frac by animateFloatAsState(target, if (sx.anim == AnimLevel.OFF) snap() else spring(dampingRatio = 1f, stiffness = 240f), label = "gauge")
     val running = phase in setOf(SpeedPhase.FINDING, SpeedPhase.PING, SpeedPhase.DOWNLOAD, SpeedPhase.UPLOAD)
-    val color = if (phase == SpeedPhase.UPLOAD) Color(0xFF6AA8FF) else sx.accent
-    BoxWithConstraints(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
-        val track = sx.surfaceHigh
-        val tickColor = sx.textFaint
+    val color = if (phase == SpeedPhase.UPLOAD) UP_TINT else sx.accent
+    BoxWithConstraints(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 18.dp.toPx()
+            val stroke = 10.dp.toPx()
             val r = minOf(size.width / 2.2f, size.height * 0.62f)
             val c = Offset(size.width / 2, size.height * 0.66f)
             val tl = Offset(c.x - r, c.y - r)
-            // Gauge runs left (0) to right (1000) over the top: 180deg -> 360deg.
-            drawArc(track, 180f, 180f, false, tl, Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round))
-            drawArc(
-                Brush.sweepGradient(listOf(color.copy(alpha = 0.5f), color), center = c),
-                180f, 180f * frac, false, tl, Size(r * 2, r * 2), style = Stroke(stroke, cap = StrokeCap.Round),
-            )
+            val arcSize = Size(r * 2, r * 2)
+            // Hairline track, thin accent value arc, fine instrument ticks.
+            drawArc(sx.hairline, 180f, 180f, false, tl, arcSize, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+            if (frac > 0f) {
+                drawArc(
+                    Brush.sweepGradient(listOf(color.copy(alpha = 0.65f), color), center = c),
+                    180f, 180f * frac, false, tl, arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
+                )
+            }
             val a = Math.toRadians((180.0 + 180.0 * frac))
-            drawCircle(color, stroke * 0.55f, Offset(c.x + (r * kotlin.math.cos(a)).toFloat(), c.y + (r * kotlin.math.sin(a)).toFloat()))
+            drawCircle(color, stroke * 0.28f, Offset(c.x + (r * kotlin.math.cos(a)).toFloat(), c.y + (r * kotlin.math.sin(a)).toFloat()))
             for (i in 0..60) {
                 val f = i / 60f
                 val ang = Math.toRadians(180.0 + 180.0 * f)
-                val r1 = r - stroke * 1.2f
-                val r2 = r1 - if (i % 5 == 0) 10.dp.toPx() else 5.dp.toPx()
+                val r1 = r + 8.dp.toPx()
+                val r2 = r1 + if (i % 5 == 0) 7.dp.toPx() else 4.dp.toPx()
                 drawLine(
-                    tickColor.copy(alpha = if (i % 5 == 0) 0.7f else 0.35f),
+                    sx.textFaint.copy(alpha = if (i % 5 == 0) 0.6f else 0.28f),
                     Offset(c.x + (r1 * kotlin.math.cos(ang)).toFloat(), c.y + (r1 * kotlin.math.sin(ang)).toFloat()),
                     Offset(c.x + (r2 * kotlin.math.cos(ang)).toFloat(), c.y + (r2 * kotlin.math.sin(ang)).toFloat()),
-                    strokeWidth = 1.5f,
+                    strokeWidth = 1.2f,
                 )
             }
         }
@@ -268,23 +266,23 @@ private fun Gauge(value: Double, phase: SpeedPhase, onStart: () -> Unit) {
         TICKS.forEach { t ->
             val f = gaugeFraction(t.toDouble())
             val ang = Math.toRadians(180.0 + 180.0 * f)
-            val rr = (minOf(w.value / 2.2f, 250f * 0.62f) - 56f)
+            val rr = (minOf(w.value / 2.2f, 240f * 0.62f) - 56f)
             val x = (rr * kotlin.math.cos(ang)).toFloat()
-            val y = (250f * 0.66f - 125f) + (rr * kotlin.math.sin(ang)).toFloat()
+            val y = (240f * 0.66f - 120f) + (rr * kotlin.math.sin(ang)).toFloat()
             Box(Modifier.align(Alignment.Center).padding(0.dp).offsetDp(x, y)) {
-                SText("$t", size = 10.5.sp, color = sx.textDim, ltr = true)
+                SText("$t", size = 10.sp, color = sx.textFaint, ltr = true)
             }
         }
-        Column(Modifier.align(Alignment.Center).offsetDp(0f, 28f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).offsetDp(0f, 26f), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(128.dp).clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(color, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.25f))))
+                Modifier.size(120.dp).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(lerp(color, Color.White, 0.14f), color)))
                     .sxClick(onStart),
                 contentAlignment = Alignment.Center,
             ) {
                 if (running) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        SText(mbps(value), size = 28.sp, weight = FontWeight.Bold, color = sx.onAccent, ltr = true)
+                        SText(mbps(value), size = 27.sp, weight = FontWeight.Medium, color = sx.onAccent, ltr = true)
                         SText(
                             when (phase) {
                                 SpeedPhase.FINDING -> "یافتن سرور"
@@ -296,7 +294,7 @@ private fun Gauge(value: Double, phase: SpeedPhase, onStart: () -> Unit) {
                         )
                     }
                 } else {
-                    SText(if (phase == SpeedPhase.DONE) "دوباره" else "شروع", size = 26.sp, weight = FontWeight.Bold, color = sx.onAccent)
+                    SText(if (phase == SpeedPhase.DONE) "دوباره" else "شروع", size = 24.sp, weight = FontWeight.Medium, color = sx.onAccent)
                 }
             }
         }
@@ -308,17 +306,17 @@ private fun Modifier.offsetDp(x: Float, y: Float): Modifier = this.absoluteOffse
 @Composable
 private fun Metric(icon: ImageVector, label: String, value: String, unit: String, modifier: Modifier, tint: Color) {
     val sx = LocalSx.current
-    Column(modifier.sxCard(sx).padding(14.dp)) {
+    Column(modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SText(label, size = 13.sp, color = sx.textDim)
+            SText(label, size = 11.5.sp, color = sx.textDim)
             Spacer(Modifier.width(6.dp))
-            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = tint, modifier = Modifier.size(15.dp))
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            SText(value, size = 28.sp, weight = FontWeight.Bold, ltr = true)
-            Spacer(Modifier.width(6.dp))
-            SText(unit, size = 13.sp, color = sx.textDim)
+            SText(value, size = 25.sp, weight = FontWeight.Medium, ltr = true)
+            Spacer(Modifier.width(5.dp))
+            SText(unit, size = 12.sp, color = sx.textDim)
         }
     }
 }
@@ -326,28 +324,27 @@ private fun Metric(icon: ImageVector, label: String, value: String, unit: String
 @Composable
 private fun InfoRow(label: String, value: String) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        SText(label, size = 13.sp, color = sx.textDim, modifier = Modifier.width(56.dp))
-        SText(value, size = 14.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        SText(label, size = 12.sp, color = sx.textDim, modifier = Modifier.width(56.dp))
+        SText(value, size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 2)
     }
 }
 
 @Composable
 private fun HistoryChart(points: List<SpeedResult>) {
     val sx = LocalSx.current
-    val upColor = Color(0xFF6AA8FF)
-    Box(Modifier.fillMaxWidth().height(150.dp).sxCard(sx).padding(16.dp)) {
+    Box(Modifier.fillMaxWidth().height(150.dp).padding(4.dp)) {
         Canvas(Modifier.fillMaxSize()) {
             if (points.isEmpty()) return@Canvas
             val maxV = max(points.maxOf { max(it.downMbps, it.upMbps) }, 1.0)
             val n = points.size
             fun x(i: Int) = if (n == 1) size.width / 2 else size.width - i * size.width / (n - 1) // RTL: newest on the left
             fun y(v: Double) = (size.height - (v / maxV * size.height * 0.9)).toFloat()
-            for (g in 1..3) drawLine(sx.stroke, Offset(0f, size.height * g / 4f), Offset(size.width, size.height * g / 4f), 1f)
-            for ((series, color) in listOf(points.map { it.downMbps } to sx.accent, points.map { it.upMbps } to upColor)) {
+            for (g in 1..3) drawLine(sx.hairline.copy(alpha = 0.5f), Offset(0f, size.height * g / 4f), Offset(size.width, size.height * g / 4f), 1f)
+            for ((series, color) in listOf(points.map { it.downMbps } to sx.accent, points.map { it.upMbps } to UP_TINT)) {
                 val path = Path()
                 series.forEachIndexed { i, v -> if (i == 0) path.moveTo(x(i), y(v)) else path.lineTo(x(i), y(v)) }
-                drawPath(path, color, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
                 drawCircle(color, 4.dp.toPx(), Offset(x(n - 1), y(series.last())))
             }
         }
@@ -357,16 +354,16 @@ private fun HistoryChart(points: List<SpeedResult>) {
 @Composable
 private fun HistoryRow(r: SpeedResult) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBox(Icons.Outlined.Speed, size = 40.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Speed, null, tint = sx.textFaint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText((if (r.provider == SpeedProvider.OOKLA) "Ookla · " else "") + r.server, size = 14.sp, weight = FontWeight.Bold)
+            SText((if (r.provider == SpeedProvider.OOKLA) "Ookla · " else "") + r.server, size = 14.sp, weight = FontWeight.Medium)
             val route = if (r.viaTunnel) EngineMode.entries.firstOrNull { it.id == r.engineId }?.fa ?: "تونل" else "بدون تونل"
             SText("${timeLabel(r.atMs)} · $route", size = 12.sp, color = sx.textDim)
         }
         Column(horizontalAlignment = Alignment.End) {
-            SText("↓ ${mbps(r.downMbps)}", size = 14.sp, weight = FontWeight.Bold, color = sx.accent, ltr = true)
+            SText("↓ ${mbps(r.downMbps)}", size = 14.sp, weight = FontWeight.SemiBold, color = sx.accent, ltr = true)
             SText("↑ ${mbps(r.upMbps)} Mbps", size = 12.sp, color = sx.textDim, ltr = true)
         }
     }

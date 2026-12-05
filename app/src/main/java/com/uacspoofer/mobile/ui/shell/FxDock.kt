@@ -1,8 +1,7 @@
 package com.uacspoofer.mobile.ui.shell
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -19,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
@@ -37,10 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,66 +50,57 @@ import androidx.compose.ui.unit.sp
 private data class DockItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
 /**
- * FxDock — the floating expressive navigation dock replacing the standard NavigationBar
- * (per the mobile-design-android skill: pill indicator on the active destination, active
- * labels in the secondary role colour — not onSurface).
+ * FX VISTA COMMAND RAIL — the bottom navigation, rebuilt as a flat rail:
  *
- *  - floating 26dp-radius container over content, horizontally inset, spring-elevated in light;
- *  - the pill indicator slides between destinations on a fast spatial spring
- *    (Modifier.offset follows the layout direction, so RTL mirrors for free);
- *  - active icon flips to its filled glyph and rides the pill; label emphasizes;
- *  - 66dp tall, every slot is a full-height 48dp+ touch target.
+ *  - a single flat strip pinned to the bottom edge: opaque chrome, one hairline top edge;
+ *  - five equal slots separated by thin vertical rules (the instrument-panel look);
+ *  - the active slot carries an accent underline on that top edge (sliding between slots
+ *    on a spring), the accent glyph and its label;
+ *  - every slot is a full-height 62dp touch target.
  */
 @Composable
 internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val sx = LocalSx.current
     val anim = sx.anim != AnimLevel.OFF
-    val container = if (sx.light) Color.White else lerp(sx.surfaceHigh, Color(0xFF0A84FF), 0.06f)
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .height(66.dp)
-            .shadow(
-                if (sx.light) 14.dp else 0.dp,
-                RoundedCornerShape(26.dp),
-                clip = false,
-                ambientColor = Color(0x14000000),
-                spotColor = Color(0x28004499),
-            )
-            .clip(RoundedCornerShape(26.dp))
-            .background(
-                if (sx.light) {
-                    Brush.verticalGradient(listOf(container, container))
-                } else {
-                    Brush.verticalGradient(listOf(container, lerp(container, Color.Black, 0.14f)))
-                },
-            ),
+            .height(62.dp)
+            .background(sx.nav)
+            .border(1.dp, sx.hairline),
     ) {
         val n = DOCK.size
-        // One shared pill slides between the five destinations — a single spring element.
-        val itemW = maxWidth / n
-        val pillW = itemW - 10.dp
-        val travel = maxWidth - pillW
+        val slotW = maxWidth / n
+        // The accent underline rides the top hairline, sliding between slots.
+        val indicatorW = slotW * 0.42f
+        val travel = maxWidth - indicatorW
         val f = selected / (n - 1f)
-        val pillX by animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "dock-pill")
+        val indicatorX by animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "rail-underline")
         Box(
             Modifier
-                .offset(x = pillX, y = 5.dp)
-                .size(pillW, 32.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.14f), sx.accent))),
+                .offset(x = indicatorX)
+                .size(indicatorW, 2.dp)
+                .background(sx.accent),
         )
         Row(Modifier.fillMaxSize()) {
             DOCK.forEachIndexed { i, item ->
-                DockSlot(item, on = i == selected, anim = anim, onSelect = { onSelect(i) })
+                RailSlot(item, on = i == selected, anim = anim, onSelect = { onSelect(i) })
+                if (i < DOCK.lastIndex) {
+                    Box(
+                        Modifier
+                            .width(1.dp)
+                            .fillMaxHeight()
+                            .padding(vertical = 16.dp)
+                            .background(sx.hairline),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.DockSlot(
+private fun androidx.compose.foundation.layout.RowScope.RailSlot(
     item: DockItem,
     on: Boolean,
     anim: Boolean,
@@ -120,7 +108,7 @@ private fun androidx.compose.foundation.layout.RowScope.DockSlot(
 ) {
     val sx = LocalSx.current
     val source = remember { MutableInteractionSource() }
-    val lift by animateFloatAsState(if (on) 1f else 0f, animationSpec = FxSprings.effects(anim), label = "dock-icon")
+    val lift by animateFloatAsState(if (on) 1f else 0f, animationSpec = FxSprings.effects(anim), label = "rail-icon")
     Box(
         Modifier
             .weight(1f)
@@ -136,16 +124,18 @@ private fun androidx.compose.foundation.layout.RowScope.DockSlot(
             Icon(
                 if (on) item.selectedIcon else item.icon,
                 item.label,
-                tint = if (on) sx.onAccent else sx.textFaint,
-                modifier = Modifier.size(width = 24.dp, height = 24.dp).offset(y = (-1.5f * lift).dp),
+                tint = if (on) sx.accent else sx.textFaint,
+                modifier = Modifier.size(width = 23.dp, height = 23.dp).offset(y = (-1f * lift).dp),
             )
-            Spacer(Modifier.height(4.dp))
-            SText(
+            Spacer(Modifier.height(3.dp))
+            androidx.compose.material3.Text(
                 item.label,
-                size = 10.5.sp,
-                weight = if (on) FontWeight.Bold else FontWeight.Medium,
-                // Skill rule: active nav labels use the secondary role colour.
-                color = if (on) sx.secondary else sx.textFaint,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontFamily = Vazir,
+                    fontSize = 10.sp * sx.textScale,
+                    fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                    color = if (on) sx.accent else sx.textFaint,
+                ),
                 maxLines = 1,
             )
         }
@@ -153,25 +143,9 @@ private fun androidx.compose.foundation.layout.RowScope.DockSlot(
 }
 
 private val DOCK = listOf(
-    DockItem("اتصال", IconsOff.power, IconsOn.power),
-    DockItem("مکان‌ها", IconsOff.globe, IconsOn.globe),
-    DockItem("موتورها", IconsOff.star, IconsOn.star),
-    DockItem("سرعت", IconsOff.speed, IconsOn.speed),
-    DockItem("پروفایل", IconsOff.person, IconsOn.person),
+    DockItem("اتصال", Icons.Outlined.PowerSettingsNew, Icons.Filled.PowerSettingsNew),
+    DockItem("مکان‌ها", Icons.Outlined.Language, Icons.Filled.Language),
+    DockItem("موتورها", Icons.Outlined.Star, Icons.Filled.Star),
+    DockItem("سرعت", Icons.Outlined.Speed, Icons.Filled.Speed),
+    DockItem("پروفایل", Icons.Outlined.Person, Icons.Filled.Person),
 )
-
-private object IconsOff {
-    val power = Icons.Outlined.PowerSettingsNew
-    val globe = Icons.Outlined.Language
-    val star = Icons.Outlined.Star
-    val speed = Icons.Outlined.Speed
-    val person = Icons.Outlined.Person
-}
-
-private object IconsOn {
-    val power = Icons.Filled.PowerSettingsNew
-    val globe = Icons.Filled.Language
-    val star = Icons.Filled.Star
-    val speed = Icons.Filled.Speed
-    val person = Icons.Filled.Person
-}

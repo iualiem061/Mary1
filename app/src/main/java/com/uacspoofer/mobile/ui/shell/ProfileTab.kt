@@ -2,21 +2,19 @@ package com.uacspoofer.mobile.ui.shell
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.BugReport
@@ -35,14 +33,12 @@ import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SupportAgent
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,23 +48,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uacspoofer.mobile.BuildConfig
 import com.uacspoofer.mobile.simorgh.PowerMode
 
+/**
+ * FX Vista profile: a typographic control deck. Sections are micro-labels; rows are flat
+ * hairline lines with ghost icons — never contained cards.
+ */
 @Composable
 internal fun ProfileTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, contentPadding: PaddingValues) {
     val context = LocalContext.current
     val sx = LocalSx.current
     val powerFlow = remember(context) { PowerMode.flow(context) }
     val power by powerFlow.collectAsStateWithLifecycle(remember(context) { PowerMode.current(context) })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item(key = "t") { ScreenTitle("پروفایل", subtitle = "هویت، داده‌ها و پشتیبانی") }
-        item(key = "id") { Column(Modifier.fillMaxWidth().sxCard(sx)) { AppIdentityRow() } }
+        item(key = "id") { AppIdentityRow() }
         item(key = "battery") {
             SGroup("حالت باتری") {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(vertical = 6.dp)) {
                     SSegmented(PowerMode.entries, power, { it.titleFa }) { PowerMode.set(context, it) }
-                    Spacer(Modifier.size(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     SText(power.subtitleFa, size = 12.sp, color = sx.textDim, maxLines = 3)
                 }
-                DividerLine()
+                DividerLine(Modifier.padding(vertical = 6.dp))
                 SRow(Icons.Outlined.BatteryChargingFull, "باتری و مصرف", "بهینه‌سازی باتری اندروید و صرفه‌جویی جزئی") { onOpen(Route.BATTERY) }
             }
         }
@@ -87,7 +87,7 @@ internal fun ProfileTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, cont
             SGroup("برنامه") {
                 SRow(Icons.Outlined.Settings, "تنظیمات", "ظاهر، اتصال، امنیت و ابزارها") { onOpen(Route.SETTINGS) }
                 RowDivider()
-                SRow(Icons.Outlined.Palette, "شخصی‌سازی", "پوسته، رنگ، دکمه و کارت‌های خانه") { onOpen(Route.PERSONALIZE) }
+                SRow(Icons.Outlined.Palette, "شخصی‌سازی", "پوسته، رنگ و اندازه متن") { onOpen(Route.PERSONALIZE) }
                 RowDivider()
                 SRow(Icons.AutoMirrored.Outlined.HelpOutline, "راهنما", "آموزش گام‌به‌گام، موتورها و رفع اشکال") { onOpen(Route.GUIDE) }
             }
@@ -117,16 +117,7 @@ internal fun ProfileTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, cont
 
 @Composable
 fun MenuRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxClick(onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBox(icon, size = 40.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            SText(title, size = 15.sp, weight = FontWeight.SemiBold)
-            SText(subtitle, size = 12.sp, color = sx.textDim)
-        }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = sx.textFaint)
-    }
+    SRow(icon, title, subtitle, onClick = onClick)
 }
 
 /** Brand wordmark (mark + FX VPN) on its black tile, with the version: top of About. */
@@ -151,15 +142,15 @@ internal fun BrandWordmarkCard() {
 @Composable
 internal fun AppIdentityRow() {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.Image(
             androidx.compose.ui.res.painterResource(com.uacspoofer.mobile.R.drawable.brand_logo), null,
-            Modifier.size(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+            Modifier.size(46.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            SText("FX VPN", size = 18.sp, weight = FontWeight.Bold)
-            SText("FX VPN VPN · نسخه‌ی ${BuildConfig.VERSION_NAME}", size = 12.5.sp, color = sx.textDim, ltr = false)
+            SText("FX VPN", size = 19.sp, weight = FontWeight.SemiBold)
+            SText("متن‌باز · نسخه‌ی ${BuildConfig.VERSION_NAME}", size = 12.5.sp, color = sx.textDim, ltr = false)
         }
     }
 }

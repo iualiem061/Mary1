@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -33,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -49,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -66,10 +66,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * Shared building blocks for every full-screen page of the app (settings, engine settings,
- * tools, support, guide). FX Expressive anatomy: a large collapsing title, tonal container
- * slabs (no borders — the fills carry the elevation), pill primary buttons beside
- * rounded-square secondary ones, and springs on every transition.
+ * Shared page blocks for every full-screen page of the app (settings, engine settings,
+ * tools, support, guide) — restyled to the FX Vista language:
+ * a large collapsing quiet title, FLAT groups (hairlines, no container cards),
+ * ghost icon circles, flat rectangular primary buttons, underline segmented controls.
  */
 
 /**
@@ -83,7 +83,7 @@ internal fun SubPage(
     subtitle: String? = null,
     listState: LazyListState = rememberLazyListState(),
     actions: @Composable RowScope.() -> Unit = {},
-    spacing: Dp = 12.dp,
+    spacing: Dp = 14.dp,
     content: LazyListScope.() -> Unit,
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -94,7 +94,7 @@ internal fun SubPage(
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom + 28.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = bottom + 28.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
@@ -132,7 +132,7 @@ private fun CollapsingHeader(
                 ) {
                     RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
                     Spacer(Modifier.width(10.dp))
-                    SText(title, size = 17.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
+                    SText(title, size = 17.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f).semantics { heading() })
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
                 }
             } else {
@@ -143,7 +143,7 @@ private fun CollapsingHeader(
                     RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        SText(title, size = 26.sp, weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        SText(title, size = 27.sp, weight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
                         if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
@@ -170,29 +170,31 @@ internal fun PageHeader(
         RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(title, size = 22.sp, weight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+            SText(title, size = 24.sp, weight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
-/** A titled slab holding rows separated by hairlines. */
+/**
+ * A titled Vista group: no container card — the micro-label section head, then the rows
+ * straight on the stage (callers separate rows with [RowDivider]).
+ */
 @Composable
 internal fun SGroup(title: String? = null, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val sx = LocalSx.current
     Column(modifier.fillMaxWidth()) {
         if (title != null) {
             SectionTitle(title)
         }
-        Column(Modifier.fillMaxWidth().sxCard(sx), content = content)
+        Column(Modifier.fillMaxWidth(), content = content)
         if (footer != null) {
-            SText(footer, size = 12.sp, color = sx.textFaint, maxLines = 4, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp))
+            SText(footer, size = 12.sp, color = LocalSx.current.textFaint, maxLines = 4, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp))
         }
     }
 }
 
-/** Icon + title + subtitle + optional trailing; chevron when clickable and no trailing. */
+/** Flat row: ghost icon, title, subtitle, chevron — on the stage, not in a card. */
 @Composable
 internal fun SRow(
     icon: ImageVector?,
@@ -210,15 +212,15 @@ internal fun SRow(
         modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
             .defaultMinSize(minHeight = 64.dp)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            IconBox(icon, size = 40.dp, tint = tint)
+            IconBox(icon, size = 38.dp, tint = tint)
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
-            SText(title, size = 15.5.sp, weight = FontWeight.SemiBold, maxLines = 2, ltr = titleLtr)
+            SText(title, size = 15.5.sp, weight = FontWeight.Medium, maxLines = 2, ltr = titleLtr)
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = subtitleColor, maxLines = 3)
         }
         if (trailing != null) {
@@ -237,8 +239,8 @@ internal fun SToggleRow(icon: ImageVector?, title: String, subtitle: String?, ch
 
 /** Hairline inset to line up with the row text. */
 @Composable
-internal fun RowDivider(inset: Dp = 68.dp) {
-    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f)))
+internal fun RowDivider(inset: Dp = 56.dp) {
+    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f))))
 }
 
 @Composable
@@ -253,18 +255,17 @@ internal fun SButton(
 ) {
     val sx = LocalSx.current
     val base = color ?: sx.accent
-    // Shape variety per role: primary actions are pills, secondary actions are
-    // rounded squares (the Expressive FAB form) — never one shape for both.
-    val shape = if (primary) RoundedCornerShape(50) else RoundedCornerShape(18.dp)
+    // Vista buttons: flat rectangles — filled for the primary role, hairline for secondary.
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
             .clip(shape)
             .then(
                 if (primary && enabled) Modifier
-                    .shadow(6.dp, shape, ambientColor = base.copy(alpha = 0.30f), spotColor = base.copy(alpha = 0.42f))
                     .background(base)
                 else Modifier
-                    .background(if (enabled) base.copy(alpha = if (sx.light) 0.10f else 0.14f) else sx.glassFillHigh)
+                    .background(if (enabled) base.copy(alpha = if (sx.light) 0.08f else 0.12f) else sx.surfaceHigh)
+                    .border(1.dp, sx.hairline, shape)
             )
             .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
             .defaultMinSize(minHeight = 52.dp)
@@ -276,7 +277,7 @@ internal fun SButton(
             Icon(icon, null, tint = fgColor(sx, primary, enabled, color), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        SText(text, size = 15.sp, weight = FontWeight.Bold, color = fgColor(sx, primary, enabled, color))
+        SText(text, size = 15.sp, weight = FontWeight.SemiBold, color = fgColor(sx, primary, enabled, color))
     }
 }
 
@@ -286,24 +287,23 @@ private fun fgColor(sx: SxColors, primary: Boolean, enabled: Boolean, color: Col
     else -> sx.accent
 }
 
-/** Soft notice slab (info, success, warning): tinted fill containment, no border. */
+/** Soft notice: an accent rule on the leading edge and the text — a quote, not a slab. */
 @Composable
 internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = LocalSx.current.accent, icon: ImageVector = Icons.Outlined.Info) {
     val sx = LocalSx.current
-    val shape = RoundedCornerShape(sx.radius.coerceAtMost(20.dp))
     Row(
-        modifier.fillMaxWidth().clip(shape)
-            .background(tone.copy(alpha = if (sx.light) 0.10f else 0.16f))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(icon, null, tint = tone, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        SText(text, size = 13.sp, color = sx.text, maxLines = 12, modifier = Modifier.weight(1f))
+        Box(Modifier.width(3.dp).height(56.dp).background(tone))
+        Spacer(Modifier.width(12.dp))
+        Icon(icon, null, tint = tone, modifier = Modifier.size(19.dp).padding(top = 1.dp))
+        Spacer(Modifier.width(9.dp))
+        SText(text, size = 13.sp, color = sx.textDim, maxLines = 12, modifier = Modifier.weight(1f))
     }
 }
 
-/** Flat text field in the slab style. */
+/** Flat field: hairline panel, no fill. */
 @Composable
 internal fun SField(
     value: String,
@@ -317,9 +317,10 @@ internal fun SField(
     password: Boolean = false,
 ) {
     val sx = LocalSx.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.fillMaxWidth().clip(shape).background(sx.glassFillHigh)
+        modifier.fillMaxWidth().clip(shape).background(Color.Transparent)
+            .border(1.dp, sx.hairline, shape)
             .defaultMinSize(minHeight = minHeight)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         contentAlignment = Alignment.CenterStart,
@@ -347,48 +348,61 @@ internal fun SField(
     }
 }
 
-/** Segmented control (two to five options): the active option rides a filled accent pill
- * inside a raised container — containment by fill, the pill by spring. */
+/** Underline tabs: the Vista segmented control — a sliding accent rule under the active text. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val sx = LocalSx.current
-    val shape = RoundedCornerShape(50)
-    Row(Modifier.then(modifier).fillMaxWidth().clip(shape).background(sx.surfaceHighest).padding(4.dp)) {
-        options.forEach { o ->
-            val on = o == selected
-            Box(
-                Modifier.weight(1f).clip(shape)
-                    .background(if (on) sx.accent else Color.Transparent)
-                    .sxClick { onSelect(o) }.padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                SText(label(o), size = 13.5.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.onAccent else sx.textDim)
+    val anim = sx.anim != AnimLevel.OFF
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val n = options.size.coerceAtLeast(1)
+        val slotW = maxWidth / n
+        val ruleW = slotW * 0.44f
+        val travel = maxWidth - ruleW
+        val idx = options.indexOf(selected).coerceAtLeast(0)
+        val f = if (n > 1) idx / (n - 1f) else 0f
+        val ruleX by androidx.compose.animation.core.animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "seg-rule")
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth()) {
+                options.forEach { o ->
+                    val on = o == selected
+                    Box(
+                        Modifier.weight(1f).sxClick { onSelect(o) }.padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SText(label(o), size = 13.5.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) sx.accent else sx.textDim)
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(2.dp).background(sx.hairline)) {
+                Box(Modifier.offset(x = ruleX).size(ruleW, 2.dp).background(sx.accent))
             }
         }
     }
 }
 
-/** Radio option row. */
+/** Radio option row — flat, hairline style. */
 @Composable
 internal fun SRadioRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxClick(onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().sxClick(onClick).padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) sx.accent else sx.textFaint, CircleShape),
+            Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .border(1.5.dp, if (selected) sx.accent else sx.textFaint, androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center,
-        ) { if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(sx.accent)) }
+        ) { if (selected) Box(Modifier.size(10.dp).background(sx.accent, androidx.compose.foundation.shape.CircleShape)) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(title, size = 15.5.sp, weight = FontWeight.SemiBold)
+            SText(title, size = 15.5.sp, weight = FontWeight.Medium)
             if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 3)
         }
     }
 }
 
-/** Small coloured tag ("متصل", "پیشنهادی") on a tonal capsule. */
+/** Small coloured tag on a hairline capsule. */
 @Composable
 internal fun STag(text: String, color: Color = LocalSx.current.accent) {
-    Box(Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = if (color == LocalSx.current.accent && !LocalSx.current.light) 0.18f else 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    val sx = LocalSx.current
+    Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         SText(text, size = 11.sp, color = color, weight = FontWeight.SemiBold)
     }
 }

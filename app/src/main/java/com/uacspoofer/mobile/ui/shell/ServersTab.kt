@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -103,12 +104,17 @@ import com.uacspoofer.mobile.simorgh.countryName
 import com.uacspoofer.mobile.simorgh.servers.FastRow
 import com.uacspoofer.mobile.simorgh.servers.FastestRepository
 import com.uacspoofer.mobile.simorgh.servers.RowSource
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import com.uacspoofer.mobile.ui.FoxySignInScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/*
+ * FX VISTA «مکان‌ها» — a typographic atlas. Rows sit straight on the stage, separated by
+ * hairlines: naked flag, country in 16sp, the latency as a dot + number, the star as a
+ * plain glyph. Expanded groups indent under a thin vertical guide line. Underline tabs
+ * instead of pill cards; flat search line instead of a boxed field.
+ */
 
 private enum class ServerTab(val fa: String) { FAST("پرسرعت‌ها"), ALL("همه"), PRIVATE("اشتراک خصوصی"), FAV("علاقه‌مندی‌ها"), RECENT("اخیر") }
 
@@ -328,7 +334,7 @@ internal fun ServersTab(
     )
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             item(key = "title") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (showBack) { RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت"); Spacer(Modifier.width(12.dp)) }
@@ -337,27 +343,13 @@ internal fun ServersTab(
                         Modifier.weight(1f),
                         subtitle = if (showBack) null else "کشورها، کانفیگ‌ها و سریع‌ترین سرورها",
                     ) {
-                        RoundIconButton(Icons.Outlined.QrCodeScanner, { runCatching { qrLauncher.launch("image/*") } })
-                        RoundIconButton(Icons.Outlined.Add, { menuOpen = true }, tint = sx.accent)
+                        RoundIconButton(Icons.Outlined.QrCodeScanner, { runCatching { qrLauncher.launch("image/*") } }, size = 40.dp)
+                        RoundIconButton(Icons.Outlined.Add, { menuOpen = true }, size = 40.dp, tint = sx.accent)
                     }
                 }
             }
             item(key = "search") { SearchField(query) { query = it } }
-            item(key = "tabs") {
-                Row(Modifier.fillMaxWidth().sxCard(sx).padding(6.dp)) {
-                    ServerTab.entries.forEach { t ->
-                        val on = t == tab
-                        Row(
-                            Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                .background(if (on) sx.accent.copy(alpha = if (sx.light) 0.12f else 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
-                                .sxClick { tab = t }.padding(vertical = 10.dp, horizontal = 2.dp),
-                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SText(t.fa, size = 12.sp, weight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) sx.accent else sx.textDim, maxLines = 1)
-                        }
-                    }
-                }
-            }
+            item(key = "tabs") { SSegmented(ServerTab.entries.toList(), tab, { it.fa }) { tab = it } }
             when (tab) {
                 ServerTab.FAST -> {
                     item(key = "foxy-banner") {
@@ -365,7 +357,7 @@ internal fun ServersTab(
                     }
                     item(key = "fast-head") {
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SText("مرتب بر اساس پینگ", size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            SText("مرتب بر اساس پینگ", size = 15.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                             val measured = fastest.rows.count { it.pingMs != null }
                             SText(
                                 "$measured سرور" + if (fastest.lastRunMs > 0) " · ${timeAgoFa(fastest.lastRunMs)}" else "",
@@ -376,20 +368,20 @@ internal fun ServersTab(
                     val rows = fastest.sorted.filter { matches(it.countryCode, it.title + " " + it.tag) }
                     if (rows.isEmpty()) {
                         item(key = "fast-empty") {
-                            EmptyCard(
+                            EmptyLine(
                                 if (fastest.running) "در حال پینگ گرفتن…" else "هنوز سروری اندازه‌گیری نشده. «پینگ همه» را بزنید یا کانفیگ اضافه کنید.",
                             )
                         }
                     }
                     items(rows, key = { it.key }, contentType = { "fast" }) { row ->
-                        FastRowCard(row, row.countryCode in favourites, active = isActive(location, row), onStar = {
+                        FastRowLine(row, row.countryCode in favourites, active = isActive(location, row), onStar = {
                             favourites = favourites.toggle(row.countryCode); Favourites.write(context, favourites)
                         }) { applyRow(row) }
                     }
                 }
                 ServerTab.ALL -> {
                     item(key = "engines") {
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SChip("همه موتورها", selected = engineFilter == null) { engineFilter = null }
                             listOf(EngineMode.XRAY_CF, EngineMode.FOXY_FIREFOX, EngineMode.TOR_WEBTUNNEL, EngineMode.UAC_POW, EngineMode.GEPH).forEach { m ->
                                 SChip(m.fa, selected = engineFilter == m.id) { engineFilter = if (engineFilter == m.id) null else m.id }
@@ -399,29 +391,29 @@ internal fun ServersTab(
                     val pickerEngine = EngineMode.entries.firstOrNull { it.id == engineFilter && !it.isXray }
                     if (pickerEngine != null) item(key = "auto-exit") {
                         Row(
-                            Modifier.fillMaxWidth().sxCard(sx).sxClick { apply(Target(pickerEngine, "")) }.padding(14.dp),
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp).sxClick { apply(Target(pickerEngine, "")) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            IconBox(Icons.Outlined.Bolt)
+                            Icon(Icons.Outlined.Bolt, null, tint = sx.accent, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                SText("خودکار · ${pickerEngine.fa}", size = 15.sp, weight = FontWeight.Bold)
+                                SText("خودکار · ${pickerEngine.fa}", size = 15.sp, weight = FontWeight.Medium)
                                 SText("بدون کشور ثابت؛ سریع‌ترین خروجی همین موتور", size = 12.sp, color = sx.textDim)
                             }
                         }
                     }
                     val best = fastest.sorted.firstOrNull { it.pingMs != null }
-                    if (best != null) item(key = "best") { BestCard(best) { applyRow(best) } }
+                    if (best != null) item(key = "best") { BestLine(best) { applyRow(best) } }
                     item(key = "countries-head") {
                         SectionTitle("کشورها") {
-                            Icon(Icons.AutoMirrored.Outlined.Sort, null, tint = sx.accent, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Outlined.Sort, null, tint = sx.accent, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            SText("مرتب‌سازی: پینگ", size = 12.5.sp, color = sx.accent)
+                            SText("مرتب‌سازی: پینگ", size = 12.sp, color = sx.accent)
                         }
                     }
                     val list = groups.filter { matches(it.code) }
                     items(list, key = { "c:" + it.code }, contentType = { "country" }) { g ->
-                        CountryCard(
+                        CountryLine(
                             g, g.code in favourites, expanded == g.code,
                             onToggle = { expanded = if (expanded == g.code) null else g.code },
                             onStar = { favourites = favourites.toggle(g.code); Favourites.write(context, favourites) },
@@ -439,23 +431,26 @@ internal fun ServersTab(
                     item(key = "my-tools") {
                         if (selecting) {
                             Row(
-                                Modifier.fillMaxWidth().sxCard(sx, highlight = true).padding(horizontal = 10.dp, vertical = 8.dp),
+                                Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                SText("${marked.size + markedSubs.size} انتخاب‌شده", size = 13.5.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                SText("${marked.size + markedSubs.size} انتخاب‌شده", size = 13.5.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                                 RoundIconButtonFlat(Icons.Outlined.SelectAll, {
                                     val all = fastest.rows.filter { it.source == RowSource.CONFIG || it.source == RowSource.SUBSCRIPTION }.mapTo(linkedSetOf()) { it.profileId }
                                     val allSubs = subs.mapTo(linkedSetOf()) { it.id }
                                     if (marked == all && markedSubs == allSubs) { marked = emptySet(); markedSubs = emptySet() } else { marked = all; markedSubs = allSubs }
-                                }, description = "انتخاب همه")
-                                RoundIconButtonFlat(Icons.Outlined.ContentCopy, { copyMarked() }, description = "کپی انتخاب‌شده‌ها")
+                                }, size = 38.dp, iconSize = 19.dp, description = "انتخاب همه")
+                                Spacer(Modifier.width(8.dp))
+                                RoundIconButtonFlat(Icons.Outlined.ContentCopy, { copyMarked() }, size = 38.dp, iconSize = 19.dp, description = "کپی انتخاب‌شده‌ها")
+                                Spacer(Modifier.width(8.dp))
                                 RoundIconButtonFlat(Icons.Outlined.Delete, {
                                     if (marked.isNotEmpty() || markedSubs.isNotEmpty()) confirm = ManageConfirm.Bulk(marked, markedSubs)
-                                }, description = "حذف انتخاب‌شده‌ها", tint = sx.bad)
-                                RoundIconButtonFlat(Icons.Outlined.Close, { selecting = false; marked = emptySet(); markedSubs = emptySet() }, description = "لغو")
+                                }, size = 38.dp, iconSize = 19.dp, description = "حذف انتخاب‌شده‌ها", tint = sx.bad)
+                                Spacer(Modifier.width(8.dp))
+                                RoundIconButtonFlat(Icons.Outlined.Close, { selecting = false; marked = emptySet(); markedSubs = emptySet() }, size = 38.dp, iconSize = 19.dp, description = "لغو")
                             }
                         } else {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SChip("مرتب‌سازی: کمترین پینگ", icon = Icons.AutoMirrored.Outlined.Sort, selected = sortByPing) { sortByPing = true }
                                 SChip("ترتیب افزودن", selected = !sortByPing) { sortByPing = false }
                                 if (subs.isNotEmpty()) SChip(if (refreshingAll) "در حال به‌روزرسانی…" else "به‌روزرسانی همه", icon = Icons.Outlined.Refresh) { refreshAll() }
@@ -468,7 +463,7 @@ internal fun ServersTab(
                     val inSubs = subs.flatMap { it.profileIds }.toSet()
                     fun List<FastRow>.ordered() = if (sortByPing) sortedForPing() else this
                     val loose = mine.filter { it.profileId !in inSubs && matches(it.countryCode, it.title) }.ordered()
-                    if (mine.isEmpty() && subs.isEmpty()) item(key = "no-configs") { EmptyCard("کانفیگی نداری. با + از کلیپ‌بورد، فایل یا تصویر QR اضافه کن.") }
+                    if (mine.isEmpty() && subs.isEmpty()) item(key = "no-configs") { EmptyLine("کانفیگی نداری. با + از کلیپ‌بورد، فایل یا تصویر QR اضافه کن.") }
                     items(subs, key = { "sub:" + it.id }, contentType = { "sub" }) { sub ->
                         val rows = sub.profileIds.mapNotNull { byProfile[it] }.filter { matches(it.countryCode, it.title) }.ordered()
                         val open = sub.id in openGroups
@@ -512,9 +507,9 @@ internal fun ServersTab(
                 }
                 ServerTab.FAV -> {
                     val list = groups.filter { it.code in favourites && matches(it.code) }
-                    if (list.isEmpty()) item(key = "fav-empty") { EmptyCard("کشوری را با ستاره علاقه‌مندی کن تا اینجا بیاید.") }
+                    if (list.isEmpty()) item(key = "fav-empty") { EmptyLine("کشوری را با ستاره علاقه‌مندی کن تا اینجا بیاید.") }
                     items(list, key = { "f:" + it.code }, contentType = { "country" }) { g ->
-                        CountryCard(
+                        CountryLine(
                             g, true, expanded == g.code,
                             onToggle = { expanded = if (expanded == g.code) null else g.code },
                             onStar = { favourites = favourites.toggle(g.code); Favourites.write(context, favourites) },
@@ -524,40 +519,41 @@ internal fun ServersTab(
                     }
                 }
                 ServerTab.RECENT -> {
-                    if (recent.isEmpty()) item(key = "recent-empty") { EmptyCard("هنوز اتصالی ثبت نشده.") }
+                    if (recent.isEmpty()) item(key = "recent-empty") { EmptyLine("هنوز اتصالی ثبت نشده.") }
                     items(recent, key = { "r:${it.engine.id}:${it.selectedCode}:${it.profileId}" }, contentType = { "recent" }) { r ->
                         val code = r.countryCode.ifEmpty { r.selectedCode }
                         Row(
-                            Modifier.fillMaxWidth().sxCard(sx).sxClick { apply(Target(r.engine, r.selectedCode, r.profileId)) }.padding(14.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp).sxClick { apply(Target(r.engine, r.selectedCode, r.profileId)) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            FlagBox(code, 24.dp)
+                            FlagBox(code, 22.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                SText(countryName(code).ifEmpty { r.profileName.ifEmpty { "خودکار" } }, size = 15.sp, weight = FontWeight.Bold)
+                                SText(countryName(code).ifEmpty { r.profileName.ifEmpty { "خودکار" } }, size = 15.sp, weight = FontWeight.Medium)
                                 SText("${relativeDayFa(r.atMs)} · موتور ${r.engine.fa}", size = 12.sp, color = sx.textDim)
                             }
-                            Icon(Icons.Outlined.History, null, tint = sx.textDim)
+                            Icon(Icons.Outlined.History, null, tint = sx.textFaint, modifier = Modifier.size(20.dp))
                         }
+                        DividerLine()
                     }
                 }
             }
         }
-        // Ping-all FAB, bottom start (left in RTL? start = right) -> place at bottom end like the mockup (left).
+        // Ping-all: a flat accent plate, bottom end, above the rail.
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Row(
             Modifier.align(Alignment.BottomEnd).padding(bottom = bottom + 24.dp, end = 18.dp)
-                .clip(RoundedCornerShape(24.dp)).background(sx.accent)
+                .clip(RoundedCornerShape(14.dp)).background(sx.accent)
                 .sxClick { if (fastest.running) FastestRepository.cancel() else FastestRepository.pingAll(context) }
-                .padding(horizontal = 22.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SText(if (fastest.running) "توقف پینگ" else "پینگ همه", size = 15.sp, weight = FontWeight.Bold, color = sx.onAccent)
+            SText(if (fastest.running) "توقف پینگ" else "پینگ همه", size = 14.5.sp, weight = FontWeight.SemiBold, color = sx.onAccent)
             Spacer(Modifier.width(8.dp))
-            Icon(if (fastest.running) Icons.Outlined.Sync else Icons.Outlined.NetworkPing, null, tint = sx.onAccent)
+            Icon(if (fastest.running) Icons.Outlined.Sync else Icons.Outlined.NetworkPing, null, tint = sx.onAccent, modifier = Modifier.size(18.dp))
         }
         AnimatedVisibility(toast != null, modifier = Modifier.align(Alignment.TopCenter).padding(top = 90.dp).zIndex(3f)) {
-            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(sx.surfaceHigh).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(sx.surfaceHigh).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 SText(toast.orEmpty(), size = 13.sp, maxLines = 2)
             }
         }
@@ -725,25 +721,30 @@ private fun decodeQr(context: Context, uri: Uri): String? = runCatching {
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxCard(sx).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Search, null, tint = sx.textDim)
-        Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) SText("جستجوی کشور، شهر یا کانفیگ", color = sx.textDim, size = 15.sp)
-            BasicTextField(
-                value = value, onValueChange = onChange, singleLine = true,
-                textStyle = TextStyle(color = sx.text, fontSize = 15.sp, fontFamily = Vazir),
-                cursorBrush = SolidColor(sx.accent), modifier = Modifier.fillMaxWidth(),
-            )
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Search, null, tint = sx.textDim, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.weight(1f)) {
+                if (value.isEmpty()) SText("جستجوی کشور، شهر یا کانفیگ", color = sx.textDim, size = 14.5.sp)
+                BasicTextField(
+                    value = value, onValueChange = onChange, singleLine = true,
+                    textStyle = TextStyle(color = sx.text, fontSize = 14.5.sp, fontFamily = Vazir),
+                    cursorBrush = SolidColor(sx.accent), modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
+        DividerLine()
     }
 }
 
 @Composable
-private fun EmptyCard(text: String) {
+private fun EmptyLine(text: String) {
     val sx = LocalSx.current
-    Box(Modifier.fillMaxWidth().sxCard(sx).padding(20.dp), contentAlignment = Alignment.Center) {
-        SText(text, color = sx.textDim, size = 13.5.sp, maxLines = 3)
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 22.dp), contentAlignment = Alignment.Center) {
+            SText(text, color = sx.textDim, size = 13.sp, maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }
 
@@ -752,54 +753,35 @@ private fun FoxyBanner(signedIn: Boolean, onSignIn: () -> Unit) {
     val sx = LocalSx.current
     val tone = if (signedIn) sx.good else sx.warn
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(sx.radius + 6.dp)).background(tone.copy(alpha = 0.10f)).padding(14.dp),
+        Modifier.fillMaxWidth().padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox(if (signedIn) EngineMode.FOXY_FIREFOX.icon else Icons.Outlined.Info, tint = tone, size = 40.dp)
+        Box(Modifier.width(3.dp).height(46.dp).background(tone))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            if (signedIn) {
-                SText("فایرفاکس: وارد شده", size = 14.sp, weight = FontWeight.Bold)
-                SText("کشورهای موزیلا به فهرست اضافه شدند", size = 12.sp, color = sx.textDim)
-            } else {
-                SText("بعد از ورود با اکانت فایرفاکس خودت، کشورهای موزیلا هم اضافه می‌شوند", size = 13.sp, maxLines = 2)
-            }
+            SText("فایرفاکس", size = 14.sp, weight = FontWeight.Medium, color = tone)
+            SText(if (signedIn) "وارد شده‌اید؛ کشورهای موزیلا در فهرست هستند" else "با اکانت فایرفاکس، کشورهای موزیلا هم اضافه می‌شوند", size = 12.sp, color = sx.textDim, maxLines = 2)
         }
-        if (signedIn) {
-            SChip("فعال", icon = Icons.Outlined.CheckCircle, color = sx.good)
+        if (!signedIn) {
+            SChip("ورود", selected = true, color = tone) { onSignIn() }
         } else {
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(sx.warn).sxClick(onSignIn).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                SText("ورود", size = 14.sp, weight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFF2A1A00))
-            }
+            Icon(Icons.Outlined.CheckCircle, null, tint = tone, modifier = Modifier.size(20.dp))
         }
     }
 }
 
+/** A flat server line: flag, name + tag, ping, star — separated from the next by a hairline. */
 @Composable
-private fun SourceTag(row: FastRow) {
-    val sx = LocalSx.current
-    val color = when (row.source) {
-        RowSource.RUBAH -> androidx.compose.ui.graphics.Color(0xFFF2A65A)
-        RowSource.CONFIG, RowSource.SUBSCRIPTION -> androidx.compose.ui.graphics.Color(0xFF7FB2FF)
-        RowSource.LIVE -> sx.accent
-    }
-    val icon = when (row.source) {
-        RowSource.RUBAH -> EngineMode.FOXY_FIREFOX.icon
-        RowSource.CONFIG -> Icons.Outlined.Key
-        RowSource.SUBSCRIPTION -> Icons.Outlined.Sync
-        RowSource.LIVE -> row.engine.icon
-    }
-    SChip(row.tag, icon = icon, color = color)
-}
-
-@Composable
-private fun FastRowCard(row: FastRow, favourite: Boolean, active: Boolean, onStar: () -> Unit, onClick: () -> Unit) {
+private fun FastRowLine(row: FastRow, favourite: Boolean, active: Boolean, onStar: () -> Unit, onClick: () -> Unit) {
     val sx = LocalSx.current
     Row(
-        Modifier.fillMaxWidth().sxCard(sx, highlight = active).sxClick(onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(if (active) sx.accent.copy(alpha = 0.06f) else androidx.compose.ui.graphics.Color.Transparent)
+            .sxClick(onClick).padding(horizontal = 4.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FlagBox(row.countryCode, 28.dp)
+        if (active) Box(Modifier.width(3.dp).height(46.dp).background(sx.accent)) else Spacer(Modifier.width(3.dp))
+        Spacer(Modifier.width(10.dp))
+        FlagBox(row.countryCode, 22.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val name = countryName(row.countryCode)
@@ -809,10 +791,11 @@ private fun FastRowCard(row: FastRow, favourite: Boolean, active: Boolean, onSta
                 } else {
                     name.ifEmpty { row.title }
                 },
-                size = 15.sp, weight = FontWeight.Bold,
+                size = 15.sp, weight = FontWeight.Medium,
+                color = if (active) sx.accent else sx.text,
             )
-            Spacer(Modifier.height(4.dp))
-            SourceTag(row)
+            Spacer(Modifier.height(3.dp))
+            SText(row.tag, size = 11.5.sp, color = sx.textFaint)
         }
         PingPill(row.pingMs, measuring = row.measuring, failed = row.failed && row.pingMs == null)
         Spacer(Modifier.width(6.dp))
@@ -822,31 +805,33 @@ private fun FastRowCard(row: FastRow, favourite: Boolean, active: Boolean, onSta
             modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick(onStar).padding(5.dp),
         )
     }
+    DividerLine()
 }
 
 @Composable
-private fun BestCard(row: FastRow, onClick: () -> Unit) {
+private fun BestLine(row: FastRow, onClick: () -> Unit) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxCard(sx, highlight = true).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBox(Icons.Outlined.Bolt)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Bolt, null, tint = sx.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText("سریع‌ترین سرور", size = 16.sp, weight = FontWeight.Bold)
-            SText(listOf(countryName(row.countryCode), row.tag).filter { it.isNotEmpty() }.joinToString(" · "), size = 12.5.sp, color = sx.textDim)
+            SText("سریع‌ترین سرور", size = 15.sp, weight = FontWeight.SemiBold, color = sx.accent)
+            SText(listOf(countryName(row.countryCode), row.tag).filter { it.isNotEmpty() }.joinToString(" · "), size = 12.sp, color = sx.textDim)
         }
         PingPill(row.pingMs)
         Spacer(Modifier.width(10.dp))
         Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(sx.accent).sxClick(onClick),
+            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(sx.accent).sxClick(onClick),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.PowerSettingsNew, "اتصال", tint = sx.onAccent) }
+        ) { Icon(Icons.Outlined.PowerSettingsNew, "اتصال", tint = sx.onAccent, modifier = Modifier.size(20.dp)) }
     }
+    DividerLine()
 }
 
 private fun List<FastRow>.sortedForPing(): List<FastRow> =
     sortedWith(compareBy({ it.pingMs == null }, { it.pingMs ?: Long.MAX_VALUE }))
 
-/** A collapsible card: [header] always, the config rows only while [open]. */
+/** A collapsible flat group: [header] always, the config rows only while [open]. */
 @Composable
 private fun ConfigGroup(
     open: Boolean,
@@ -858,10 +843,10 @@ private fun ConfigGroup(
     onRow: (FastRow) -> Unit,
 ) {
     val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth().sxCard(sx)) {
+    Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().sxClick(onToggle)) { header() }
         AnimatedVisibility(open) {
-            Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp).clip(RoundedCornerShape(sx.radius)).background(sx.surfaceHigh.copy(alpha = 0.45f))) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, bottom = 6.dp)) {
                 if (rows.isEmpty()) {
                     SText("کانفیگی در این گروه نیست", size = 12.5.sp, color = sx.textDim, modifier = Modifier.padding(14.dp))
                 }
@@ -871,17 +856,18 @@ private fun ConfigGroup(
                 }
             }
         }
+        DividerLine()
     }
 }
 
 @Composable
 private fun LooseHeader(count: Int, open: Boolean) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBox(Icons.Outlined.Key)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Key, null, tint = sx.accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText("کانفیگ‌های تکی", size = 15.sp, weight = FontWeight.Bold)
+            SText("کانفیگ‌های تکی", size = 15.sp, weight = FontWeight.Medium)
             SText("$count کانفیگ", size = 12.sp, color = sx.textDim)
         }
         Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = sx.textDim)
@@ -906,26 +892,26 @@ private fun SubscriptionHeader(
     var menu by remember { mutableStateOf(false) }
     val usage = subscriptionUsageFa(sub)
     val expiry = subscriptionExpiryFa(sub)
-    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (marked != null) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).sxClick(onMark), contentAlignment = Alignment.Center) { MarkIcon(marked) }
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(50)).sxClick(onMark), contentAlignment = Alignment.Center) { MarkIcon(marked) }
             } else {
-                IconBox(Icons.Outlined.Sync)
+                Icon(Icons.Outlined.Sync, null, tint = sx.accent, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                SText(sub.name.ifBlank { "اشتراک" }, size = 15.sp, weight = FontWeight.Bold)
+                SText(sub.name.ifBlank { "اشتراک" }, size = 15.sp, weight = FontWeight.Medium)
                 SText(
                     "$count کانفیگ" + (if (sub.updatedAt > 0) " · به‌روزرسانی ${timeAgoFa(sub.updatedAt)}" else ""),
                     size = 12.sp, color = sx.textDim,
                 )
             }
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(sx.surfaceHigh).sxClick { if (!busy) onRefresh() }, contentAlignment = Alignment.Center) {
-                Icon(if (busy) Icons.Outlined.Sync else Icons.Outlined.Refresh, "به‌روزرسانی", tint = sx.text)
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(50)).sxClick { if (!busy) onRefresh() }, contentAlignment = Alignment.Center) {
+                Icon(if (busy) Icons.Outlined.Sync else Icons.Outlined.Refresh, "به‌روزرسانی", tint = sx.text, modifier = Modifier.size(19.dp))
             }
             Box {
-                Icon(Icons.Outlined.MoreVert, "گزینه‌ها", tint = sx.textDim, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).sxClick { menu = true }.padding(6.dp))
+                Icon(Icons.Outlined.MoreVert, "گزینه‌ها", tint = sx.textDim, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick { menu = true }.padding(6.dp))
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ SText("به‌روزرسانی") }, { menu = false; if (!busy) onRefresh() })
                     DropdownMenuItem({ SText("کپی لینک اشتراک") }, { menu = false; onCopy() })
@@ -979,18 +965,18 @@ private fun ConfigRow(row: FastRow, active: Boolean, actions: RowActions, onClic
     val sx = LocalSx.current
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().background(if (active) sx.accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
-            .sxClick(onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(if (active) sx.accent.copy(alpha = 0.06f) else androidx.compose.ui.graphics.Color.Transparent)
+            .sxClick(onClick).padding(horizontal = 4.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (actions.selecting) {
-            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { MarkIcon(row.profileId in actions.marked) }
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { MarkIcon(row.profileId in actions.marked) }
         } else {
-            IconBox(if (row.source == RowSource.SUBSCRIPTION) Icons.Outlined.Sync else Icons.Outlined.Key, size = 40.dp)
+            Icon(if (row.source == RowSource.SUBSCRIPTION) Icons.Outlined.Sync else Icons.Outlined.Key, null, tint = sx.textDim, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(row.title, size = 14.5.sp, weight = FontWeight.Bold)
+            SText(row.title, size = 14.5.sp, weight = FontWeight.Medium)
             SText(
                 listOf(countryName(row.countryCode), "Xray", if (row.source == RowSource.SUBSCRIPTION) row.tag.removeSuffix(" · Xray") else "").filter { it.isNotEmpty() }.joinToString(" · "),
                 size = 12.sp, color = sx.textDim,
@@ -1029,8 +1015,13 @@ private fun MarkIcon(on: Boolean) {
     )
 }
 
+/**
+ * A country line: the naked flag, the country in 16sp Medium, route count, latency,
+ * star, and a rotating disclosure chevron. Expanded children sit under a thin
+ * vertical guide line on the leading edge.
+ */
 @Composable
-private fun CountryCard(
+private fun CountryLine(
     g: CountryGroup,
     favourite: Boolean,
     open: Boolean,
@@ -1040,13 +1031,13 @@ private fun CountryCard(
     onEngine: (EngineMode) -> Unit,
 ) {
     val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth().sxCard(sx)) {
-        Row(Modifier.fillMaxWidth().sxClick(onToggle).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FlagBox(g.code, 28.dp)
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().sxClick(onToggle).padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlagBox(g.code, 22.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                SText(countryName(g.code), size = 15.sp, weight = FontWeight.Bold)
-                SText("${g.count} مسیر", size = 12.sp, color = sx.textDim)
+                SText(countryName(g.code), size = 16.sp, weight = FontWeight.Medium)
+                SText("${g.count} مسیر", size = 11.5.sp, color = sx.textFaint)
             }
             if (g.best != null) PingPill(g.best)
             Icon(
@@ -1054,16 +1045,16 @@ private fun CountryCard(
                 tint = if (favourite) sx.warn else sx.textFaint,
                 modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick(onStar).padding(5.dp),
             )
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = sx.textDim)
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = sx.textDim)
         }
         AnimatedVisibility(open) {
-            Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(sx.radius)).background(sx.surfaceHigh.copy(alpha = 0.5f))) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, bottom = 8.dp)) {
                 g.items.forEachIndexed { i, row ->
                     if (i > 0) DividerLine()
-                    Row(Modifier.fillMaxWidth().sxClick { onRow(row) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Place, null, tint = sx.textDim, modifier = Modifier.size(20.dp))
+                    Row(Modifier.fillMaxWidth().sxClick { onRow(row) }.padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Place, null, tint = sx.textFaint, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        SText(if (row.source == RowSource.RUBAH) "موزیلا" else row.title, size = 14.sp, modifier = Modifier.weight(1f))
+                        SText(if (row.source == RowSource.RUBAH) "موزیلا" else row.title, size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         SChip(row.engine.fa)
                         Spacer(Modifier.width(6.dp))
                         PingPill(row.pingMs, measuring = row.measuring)
@@ -1071,14 +1062,15 @@ private fun CountryCard(
                 }
                 g.engineOnly.forEach { engine ->
                     if (g.items.isNotEmpty() || engine != g.engineOnly.first()) DividerLine()
-                    Row(Modifier.fillMaxWidth().sxClick { onEngine(engine) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(engine.icon, null, tint = sx.textDim, modifier = Modifier.size(20.dp))
+                    Row(Modifier.fillMaxWidth().sxClick { onEngine(engine) }.padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(engine.icon, null, tint = sx.textFaint, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        SText("خروجی ${engine.fa}", size = 14.sp, modifier = Modifier.weight(1f))
+                        SText("خروجی ${engine.fa}", size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         SText("پینگ بعد از اتصال", size = 11.5.sp, color = sx.textFaint)
                     }
                 }
             }
         }
+        DividerLine()
     }
 }

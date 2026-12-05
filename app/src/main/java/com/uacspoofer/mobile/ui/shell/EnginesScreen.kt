@@ -11,29 +11,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Autorenew
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Wifi
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,14 +58,14 @@ private fun EngineChoice.icon(): androidx.compose.ui.graphics.vector.ImageVector
     EngineChoice.AUTO -> SubEngines.AUTO_ICON
     EngineChoice.WARP -> SubEngines.NUR.icon
     EngineChoice.PSIPHON -> SubEngines.ABR.icon
-    EngineChoice.PSIPHON_WARP -> Icons.Outlined.Layers
+    EngineChoice.PSIPHON_WARP -> androidx.compose.material.icons.Icons.Outlined.Layers
     else -> mode?.icon ?: SubEngines.AUTO_ICON
 }
 
 /**
- * «موتورها», like ExpressVPN's protocol screen and Proton's protocol list: Auto on top, then
- * one radio card per engine with its real name. The gear on each row opens that engine's own
- * settings page; the Auto card opens the Auto order and options.
+ * FX Vista «موتورها»: a flat radio list on the stage. Each row is a hairline line with a
+ * ghost engine glyph, the engine name and its one-line description; the selected engine
+ * carries the accent radio and a 3dp accent bar on its leading edge. No container cards.
  */
 @Composable
 internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentPadding: PaddingValues) {
@@ -94,7 +89,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "head", contentType = "head") {
                 Column(Modifier.fillMaxWidth()) {
@@ -102,7 +97,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
                 }
             }
             item(key = "auto", contentType = "auto") {
-                AutoCard(
+                AutoLine(
                     selected = selected == EngineChoice.AUTO,
                     chain = auto.order.filter { it in auto.included }.joinToString("  →  ") { it.fa },
                     running = connected && auto.enabled,
@@ -112,10 +107,10 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
             }
             item(key = "list-h", contentType = "header") { SectionTitle("انتخاب دستی") }
             item(key = "list", contentType = "list") {
-                Column(Modifier.fillMaxWidth().sxCard(sx)) {
+                Column(Modifier.fillMaxWidth()) {
                     val manual = EngineChoice.entries.filter { it != EngineChoice.AUTO }
                     manual.forEachIndexed { i, choice ->
-                        if (i > 0) RowDivider(56.dp)
+                        if (i > 0) DividerLine()
                         val running = connected && !auto.enabled && choice.mode != null && location.engine == choice.mode &&
                             (choice.powExit == null || choice.powExit == pow.exitMode)
                         ChoiceRow(
@@ -129,7 +124,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
             }
             item(key = "tools-h", contentType = "header") { SectionTitle("هوشمندی و ابزارها") }
             item(key = "tools", contentType = "tools") {
-                Column(Modifier.fillMaxWidth().sxCard(sx)) {
+                Column(Modifier.fillMaxWidth()) {
                     SRow(Icons.Outlined.AutoAwesome, "Flux", "کشور و نسخه‌ی IP را بگویید؛ Flux بهترین کانفیگ را برای هر شبکه انتخاب می‌کند", titleLtr = true) { onOpen(Route.FLUX) }
                     RowDivider()
                     SRow(Icons.Outlined.CleaningServices, "اسکنر آی‌پی تمیز", "آی‌پی‌های سالم کلودفلر روی همین شبکه، برای کانفیگ‌های CDN") { onOpen(Route.CLEAN_IP) }
@@ -139,7 +134,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
             }
         }
         AnimatedVisibility(toast != null, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
-            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(sx.text).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(sx.text).padding(horizontal = 16.dp, vertical = 10.dp)) {
                 SText(toast.orEmpty(), size = 13.sp, color = sx.bgTop)
             }
         }
@@ -147,34 +142,38 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
 }
 
 @Composable
-private fun AutoCard(selected: Boolean, chain: String, running: Boolean, onPick: () -> Unit, onSettings: () -> Unit) {
+private fun AutoLine(selected: Boolean, chain: String, running: Boolean, onPick: () -> Unit, onSettings: () -> Unit) {
     val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth().sxCard(sx, highlight = selected)) {
-        Row(Modifier.fillMaxWidth().sxClick(onPick).padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().sxClick(onPick).padding(top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Radio(selected)
-            Spacer(Modifier.width(12.dp))
-            IconBox(SubEngines.AUTO_ICON, size = 40.dp, filled = selected)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
+            Icon(SubEngines.AUTO_ICON, null, tint = if (selected) sx.accent else sx.textDim, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SText("Auto", size = 17.sp, weight = FontWeight.Bold, ltr = true)
+                    SText("Auto", size = 18.sp, weight = FontWeight.SemiBold, ltr = true)
                     Spacer(Modifier.width(8.dp))
                     STag("پیشنهادی")
                     if (running) { Spacer(Modifier.width(6.dp)); STag("متصل", sx.good) }
                 }
-                SText("موتورها را به ترتیب امتحان می‌کند و بهترین را برای هر شبکه به خاطر می‌سپارد", size = 12.5.sp, color = sx.textDim, maxLines = 2)
+                SText("موتورها را به ترتیب امتحان می‌کند و بهترین را برای هر شبکه به خاطر می‌سپارد", size = 12.sp, color = sx.textDim, maxLines = 2)
             }
         }
         DividerLine()
-        Row(Modifier.fillMaxWidth().sxClick(onSettings).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Tune, null, tint = sx.accent, modifier = Modifier.size(20.dp))
+        Row(Modifier.fillMaxWidth().sxClick(onSettings).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Tune, null, tint = sx.accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                SText("ترتیب و گزینه‌های Auto", size = 14.sp, weight = FontWeight.SemiBold, color = sx.accent)
-                SText(chain.ifEmpty { "هیچ موتوری در Auto نیست" }, size = 12.sp, color = sx.textDim, maxLines = 2, ltr = true)
+                SText("ترتیب و گزینه‌های Auto", size = 13.5.sp, weight = FontWeight.Medium, color = sx.accent)
+                SText(chain.ifEmpty { "هیچ موتوری در Auto نیست" }, size = 11.5.sp, color = sx.textDim, maxLines = 2, ltr = true)
             }
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, tint = sx.textFaint)
         }
+        DividerLine()
     }
 }
 
@@ -188,17 +187,16 @@ private fun ChoiceRow(
 ) {
     val sx = LocalSx.current
     Row(
-        Modifier.fillMaxWidth().background(if (selected) lerp(sx.surface, sx.accent, 0.06f) else Color.Transparent)
-            .sxClick(onClick).padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().sxClick(onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Radio(selected)
-        Spacer(Modifier.width(12.dp))
-        Icon(choice.icon(), null, tint = if (selected) sx.accent else sx.textDim, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Icon(choice.icon(), null, tint = if (selected) sx.accent else sx.textDim, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SText(choice.title, size = 15.5.sp, weight = FontWeight.Bold, ltr = true)
+                SText(choice.title, size = 16.sp, weight = if (selected) FontWeight.SemiBold else FontWeight.Medium, ltr = true)
                 if (running) { Spacer(Modifier.width(8.dp)); STag("متصل", sx.good) }
             }
             SText(choice.subtitleFa, size = 12.sp, color = sx.textDim, maxLines = 2)
@@ -206,7 +204,7 @@ private fun ChoiceRow(
         Box(
             Modifier.size(44.dp).clip(CircleShape).sxClick(onSettings),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Settings, "تنظیمات ${choice.title}", tint = sx.textDim, modifier = Modifier.size(22.dp)) }
+        ) { Icon(Icons.Outlined.Settings, "تنظیمات ${choice.title}", tint = sx.textFaint, modifier = Modifier.size(20.dp)) }
     }
 }
 
@@ -214,7 +212,7 @@ private fun ChoiceRow(
 private fun Radio(selected: Boolean) {
     val sx = LocalSx.current
     Box(
-        Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) sx.accent else sx.textFaint, CircleShape),
+        Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) sx.accent else sx.textFaint, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(sx.accent))
@@ -272,7 +270,7 @@ internal fun AutoSettingsPage(onBack: () -> Unit) {
 @Composable
 private fun ChainRow(mode: EngineMode, index: Int, last: Boolean, included: Boolean, onInclude: (Boolean) -> Unit, onMove: (Int) -> Unit) {
     val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(Icons.Outlined.KeyboardArrowUp, "بالا", tint = if (index == 0) sx.textFaint.copy(alpha = 0.3f) else sx.textDim,
                 modifier = Modifier.size(30.dp).clip(CircleShape).sxClick { if (index > 0) onMove(-1) })
@@ -280,13 +278,13 @@ private fun ChainRow(mode: EngineMode, index: Int, last: Boolean, included: Bool
                 modifier = Modifier.size(30.dp).clip(CircleShape).sxClick { if (!last) onMove(1) })
         }
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(26.dp).clip(CircleShape).background(if (included) sx.accent.copy(alpha = 0.14f) else sx.surfaceHigh), contentAlignment = Alignment.Center) {
-            SText("${index + 1}", size = 12.sp, weight = FontWeight.Bold, color = if (included) sx.accent else sx.textFaint)
+        Box(Modifier.size(26.dp).clip(CircleShape).border(1.dp, if (included) sx.accent.copy(alpha = 0.6f) else sx.hairline, CircleShape), contentAlignment = Alignment.Center) {
+            SText("${index + 1}", size = 12.sp, weight = FontWeight.SemiBold, color = if (included) sx.accent else sx.textFaint)
         }
         Spacer(Modifier.width(10.dp))
         Icon(mode.icon, null, tint = if (included) sx.text else sx.textFaint, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        SText(mode.fa, size = 14.5.sp, weight = FontWeight.SemiBold, color = if (included) sx.text else sx.textFaint, modifier = Modifier.weight(1f), ltr = true)
+        SText(mode.fa, size = 14.5.sp, weight = FontWeight.Medium, color = if (included) sx.text else sx.textFaint, modifier = Modifier.weight(1f), ltr = true)
         SToggle(included, onInclude)
     }
 }

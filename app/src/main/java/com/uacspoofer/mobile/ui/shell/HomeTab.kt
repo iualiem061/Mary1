@@ -1,45 +1,43 @@
 package com.uacspoofer.mobile.ui.shell
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -47,12 +45,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -64,47 +64,32 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.compose.currentStateAsState
+import com.uacspoofer.mobile.R
 import com.uacspoofer.mobile.core.ConnectionState
 import com.uacspoofer.mobile.core.ConnectionStateStore
 import com.uacspoofer.mobile.engine.EngineMode
-import com.uacspoofer.mobile.engine.foxy.FoxyStatusStore
 import com.uacspoofer.mobile.engine.pow.PowEngineStore
-import com.uacspoofer.mobile.engine.pow.PowStatusStore
-import com.uacspoofer.mobile.engine.tor.TorStatusStore
 import com.uacspoofer.mobile.simorgh.CurrentLocation
 import com.uacspoofer.mobile.simorgh.ExitIpChecker
-import com.uacspoofer.mobile.simorgh.ExitPhase
 import com.uacspoofer.mobile.simorgh.LocationState
-import com.uacspoofer.mobile.simorgh.ProtectedTimeStore
-import com.uacspoofer.mobile.simorgh.RecentLocations
 import com.uacspoofer.mobile.simorgh.RecentLocation
+import com.uacspoofer.mobile.simorgh.RecentLocations
 import com.uacspoofer.mobile.simorgh.SmartLocation
-import com.uacspoofer.mobile.simorgh.WgCandidate
-import com.uacspoofer.mobile.simorgh.SelectionActions
-import com.uacspoofer.mobile.simorgh.Target
-import com.uacspoofer.mobile.simorgh.SimorghRuntime
-import com.uacspoofer.mobile.simorgh.auto.AutoConnector
-import com.uacspoofer.mobile.simorgh.auto.AutoEngineStore
 import com.uacspoofer.mobile.simorgh.countryName
 import com.uacspoofer.mobile.simorgh.engineDisplayName
 import com.uacspoofer.mobile.simorgh.servers.FastestRepository
-import com.uacspoofer.mobile.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/**
- * FX Expressive home — rebuilt from the mobile-design-android skill:
+/*
+ * FX VISTA HOME — a fixed instrument panel, not a scrolling feed.
  *
- *  - ONE hero moment: the morphing PowerCore plus the emphasized status headline
- *    (compound expressiveness: shape morph + spring + big type + rich color together);
- *  - everything else quiet: tonal containers on the five-level ladder, no borders;
- *  - three role tints across the stat row (primary / tertiary / secondary — the skill's
- *    "use all the color roles" rule instead of one accent everywhere);
- *  - shape variety: cookie logo tile and icon badges, rounded-square flags, pills,
- *    a diamond section bullet — never uniform rounded rectangles.
+ * The whole screen is one composition: brand row, the Halo (a canvas dial that IS the
+ * connect control), a quiet-giant status headline, the location target line and a live
+ * ticker. No cards, no tiles, no list — the screen IS the instrument.
  */
+
 @Composable
 fun HomeTab(
     state: ConnectionState,
@@ -116,186 +101,221 @@ fun HomeTab(
     topInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
-    val prefs by remember(context) { ShellPrefsStore.get(context) }.prefsFlow.collectAsStateWithLifecycle()
     val location by LocationState.current.collectAsStateWithLifecycle()
-    val cards = remember(prefs.cards, prefs.hidden) { prefs.cards.filterNot { it in prefs.hidden } }
-    val listState = rememberLazyListState()
-    val gap = if (LocalSx.current.compact) 10.dp else 12.dp
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(gap),
+
+    Column(
+        Modifier.fillMaxSize().padding(contentPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item(key = "header", contentType = "header") { HomeHeader(state) }
-        item(key = "core", contentType = "core") { HeroStage(state, location, onPrimary) }
-        if (HomeCard.LOCATION in cards) {
-            item(key = "location", contentType = "location") { LocationSlab(state, location, onOpenLocations) }
+        HomeHeader(state)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            HaloStage(state = state, onPrimary = onPrimary)
         }
-        item(key = "stats", contentType = "stats") { StatSlab(state, location, onOpenEngines) }
-        if (HomeCard.SHORTCUTS in cards) {
-            item(key = "shortcuts", contentType = "shortcuts") { QuickStrip(onConnect) }
-        }
-        // Bento grid of the optional cards: the map is wide, the rest fall into pairs.
-        val rest = cards.filterNot { it == HomeCard.LOCATION || it == HomeCard.SHORTCUTS }
-        var i = 0
-        while (i < rest.size) {
-            val a = rest[i]
-            if (a == HomeCard.MAP) {
-                item(key = a.name, contentType = a.name) { BentoCard(a, state, location, listState, onConnect, onOpenLocations, onOpenEngines, Modifier) }
-                i += 1
-            } else if (i + 1 < rest.size && rest[i + 1] != HomeCard.MAP) {
-                val b = rest[i + 1]
-                item(key = "pair-${a.name}-${b.name}", contentType = "pair") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        Box(Modifier.weight(1f)) { BentoCard(a, state, location, listState, onConnect, onOpenLocations, onOpenEngines, Modifier) }
-                        Box(Modifier.weight(1f)) { BentoCard(b, state, location, listState, onConnect, onOpenLocations, onOpenEngines, Modifier) }
-                    }
-                }
-                i += 2
-            } else {
-                item(key = a.name, contentType = a.name) { BentoCard(a, state, location, listState, onConnect, onOpenLocations, onOpenEngines, Modifier) }
-                i += 1
-            }
-        }
+        TargetLine(state, location, onOpenLocations)
+        Ticker(state, location, onOpenEngines)
     }
 }
 
 // ---------------------------------------------------------------- header
 
-/** Brand strip: the fox emblem in a cookie tile, the wordmark, the live state pill,
- * the theme toggle in a rounded square (the Expressive FAB form). */
+/** Minimal instrument header: brand, wordmark, the signal LED, the skin toggle. */
 @Composable
 private fun HomeHeader(state: ConnectionState) {
     val sx = LocalSx.current
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(FxSh.cookie(rotation = 8f))) {
-            Image(
-                painterResource(R.drawable.brand_logo), null,
-                Modifier.fillMaxSize(),
-            )
-        }
+        androidx.compose.foundation.Image(
+            painterResource(R.drawable.brand_logo), null,
+            Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
+        )
         Spacer(Modifier.width(10.dp))
-        SText("FX VPN", size = 17.sp, weight = FontWeight.Bold)
+        SText("FX VPN", size = 17.sp, weight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
-        StatePill(state)
-        Spacer(Modifier.width(8.dp))
+        SignalLed(state)
+        Spacer(Modifier.width(10.dp))
         RoundIconButtonFlat(
             Icons.Outlined.Palette,
             { ShellPrefsStore.get(context).toggleTheme() },
-            size = 38.dp,
+            size = 36.dp,
             description = "تغییر پوسته",
-            iconSize = 19.dp,
+            iconSize = 18.dp,
         )
     }
 }
 
+/** The signal lamp: a coloured dot in a hairline ring — state without a coloured pill. */
 @Composable
-private fun StatePill(state: ConnectionState) {
+private fun SignalLed(state: ConnectionState) {
     val sx = LocalSx.current
-    val (dot, label) = when (state) {
-        ConnectionState.CONNECTED -> sx.good to "محافظت شده"
+    val (color, label) = when (state) {
+        ConnectionState.CONNECTED -> sx.good to "امن"
         ConnectionState.CONNECTING -> sx.accent to "در حال اتصال"
         ConnectionState.DISCONNECTING -> sx.warn to "در حال قطع"
-        ConnectionState.ERROR -> sx.bad to "خطای اتصال"
-        else -> sx.bad to "محافظت نشده"
+        ConnectionState.ERROR -> sx.bad to "خطا"
+        else -> sx.bad to "خاموش"
     }
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).background(dot.copy(alpha = if (sx.light) 0.10f else 0.15f)).padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(7.dp).background(dot, CircleShape))
-        Spacer(Modifier.width(6.dp))
-        SText(label, size = 12.sp, weight = FontWeight.SemiBold, color = dot)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(14.dp).clip(CircleShape).border(1.dp, sx.hairline, CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(6.dp).background(color, CircleShape))
+        }
+        Spacer(Modifier.width(7.dp))
+        SText(label, size = 11.5.sp, weight = FontWeight.SemiBold, color = color)
     }
 }
 
-// ---------------------------------------------------------------- hero stage
+// ---------------------------------------------------------------- halo
 
 /**
- * THE hero moment of the whole app: the PowerCore (cookie that morphs into a disc when
- * the tunnel is up) crowned by the emphasized status headline — big Bold type, exactly
- * the editorial lever the skill calls for at hero moments.
+ * THE hero: the Halo — a canvas instrument that is itself the connect control.
+ * Tick bezel + rotating sweep + glowing core; press the whole dial to act.
  */
 @Composable
-private fun HeroStage(state: ConnectionState, location: CurrentLocation, onPrimary: () -> Unit) {
+private fun HaloStage(state: ConnectionState, onPrimary: () -> Unit) {
     val sx = LocalSx.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val core = (maxWidth * 0.46f).coerceIn(168.dp, 196.dp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The dial sizes to whatever room the middle band actually has.
+        val d = minOf(maxWidth * 0.70f, maxHeight * 0.56f).coerceIn(190.dp, 292.dp)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PowerCore(state = state, diameter = core, onClick = onPrimary)
-            Spacer(Modifier.height(20.dp))
-            when (state) {
-                ConnectionState.CONNECTED -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Lock, null, tint = sx.good, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(7.dp))
-                    // Emphasized headline: the 26sp Bold variant reserved for the hero.
-                    SText("محافظت شده", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold)
-                    SText("  ·  ", size = 16.sp, color = sx.textDim)
-                    SessionClock()
-                }
-                ConnectionState.CONNECTING -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SText("در حال اتصال…", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    ConnectStep(location)
-                }
-                ConnectionState.DISCONNECTING -> SText("در حال قطع اتصال…", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.textDim)
-                ConnectionState.ERROR -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.LockOpen, null, tint = sx.bad, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(7.dp))
-                        SText("اتصال برقرار نشد", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.bad)
-                    }
-                    val hint by ConnectionStateStore.errorHint.collectAsStateWithLifecycle()
-                    SText(hint ?: "دوباره لمس کنید یا موتور دیگری انتخاب کنید", size = 12.sp, color = sx.textDim, maxLines = 2)
-                }
-                else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SText("محافظت نشده", size = FxType.HEADLINE_EMPHASIZED.sp, weight = FontWeight.Bold, color = sx.bad)
-                    SText("دکمه را لمس کنید تا اتصال برقرار شود", size = 12.sp, color = sx.textDim)
-                }
-            }
+            HaloDial(state, d, onPrimary)
+            Spacer(Modifier.height(22.dp))
+            StatusWord(state)
         }
     }
 }
 
-/**
- * HH:MM:SS of the running session. The only per-second update on home, and only this Text.
- * Anchored to [ConnectionStateStore.connectedSinceMs]: the time the session first connected,
- * kept across in-session reconnects and screen changes (it is not composable state).
- */
 @Composable
-private fun SessionClock() {
-    val start by ConnectionStateStore.connectedSinceMs.collectAsStateWithLifecycle()
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(start, lifecycle) {
-        // Disconnected: nothing to count, so no per-second recomposition at all. In the
-        // background (or with the screen off) the clock does not tick either; it reads the
-        // real time again the moment the app is visible.
-        if (start <= 0) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                now = System.currentTimeMillis()
-                delay(1_000L - now % 1_000L)
+private fun HaloDial(state: ConnectionState, diameter: Dp, onPrimary: () -> Unit) {
+    val sx = LocalSx.current
+    val anim = sx.anim != AnimLevel.OFF
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.965f else 1f, animationSpec = FxSprings.fast(anim), label = "halo-press")
+
+    val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
+    val sweep: Float
+    if (anim && state == ConnectionState.CONNECTING) {
+        val t = rememberInfiniteTransition(label = "sweep")
+        sweep = t.animateFloat(0f, 360f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "sweep-a").value
+    } else if (anim && state == ConnectionState.CONNECTED) {
+        val t = rememberInfiniteTransition(label = "orbit")
+        sweep = t.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "orbit-a").value
+    } else {
+        sweep = -90f
+    }
+
+    val core = when (state) {
+        ConnectionState.CONNECTED -> lerp(sx.accent, Color.White, 0.08f)
+        ConnectionState.CONNECTING -> sx.accent.copy(alpha = 0.30f)
+        ConnectionState.DISCONNECTING -> sx.warn.copy(alpha = 0.25f)
+        ConnectionState.ERROR, else -> Color.Transparent
+    }
+    val iconTint = when (state) {
+        ConnectionState.CONNECTED -> sx.onAccent
+        ConnectionState.CONNECTING -> sx.accent
+        ConnectionState.DISCONNECTING -> sx.warn
+        ConnectionState.ERROR -> sx.bad
+        else -> sx.textDim
+    }
+
+    Box(
+        Modifier
+            .size(diameter)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onPrimary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = center
+            val R = size.minDimension / 2f
+            // 1. outer hairline ring
+            drawCircle(sx.hairline.copy(alpha = 0.9f), radius = R - 1.dp.toPx(), style = Stroke(1.dp.toPx()))
+            // 2. bezel ticks
+            val tickR = R - 6.dp.toPx()
+            val tl = if (state == ConnectionState.CONNECTED) 7.dp.toPx() else 5.dp.toPx()
+            val tickColor = if (live) sx.accent.copy(alpha = 0.85f) else sx.textFaint.copy(alpha = 0.55f)
+            for (i in 0 until 72) {
+                rotate(i * 5f, pivot = c) {
+                    drawLine(tickColor, Offset(c.x, c.y - tickR), Offset(c.x, c.y - tickR - tl), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                }
+            }
+            // 3. inner hairline ring
+            drawCircle(sx.hairline.copy(alpha = 0.55f), radius = R - 24.dp.toPx(), style = Stroke(1.dp.toPx()))
+            // 4. the sweep — three fading segments chasing themselves around the dial
+            val inset = 18.dp.toPx()
+            val arcSize = Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
+            val arcTopLeft = Offset(inset, inset)
+            if (state == ConnectionState.CONNECTING) {
+                rotate(sweep, pivot = c) {
+                    drawArc(sx.accent.copy(alpha = 0.9f), 0f, 55f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+                    drawArc(sx.accent.copy(alpha = 0.35f), 60f, 35f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                    drawArc(sx.accent.copy(alpha = 0.12f), 100f, 30f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+            }
+            if (state == ConnectionState.CONNECTED) {
+                rotate(sweep, pivot = c) {
+                    drawArc(Brush.sweepGradient(listOf(Color.Transparent, sx.accent.copy(alpha = 0.75f), Color.Transparent, Color.Transparent)), 0f, 360f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(3.dp.toPx(), cap = StrokeCap.Butt))
+                }
+            }
+            // 5. the core
+            val coreR = (R - 24.dp.toPx()) * 0.80f
+            if (core != Color.Transparent) {
+                drawCircle(Brush.radialGradient(listOf(lerp(core, Color.White, 0.14f), core), center = c, radius = coreR), radius = coreR)
+                drawCircle(sx.accent.copy(alpha = 0.35f), radius = coreR, style = Stroke(1.dp.toPx()))
+            } else {
+                drawCircle(sx.surface, radius = coreR)
+                drawCircle(sx.hairline, radius = coreR, style = Stroke(1.dp.toPx()))
             }
         }
+        Icon(
+            if (state == ConnectionState.CONNECTED) Icons.Outlined.Lock else Icons.Outlined.PowerSettingsNew,
+            if (state == ConnectionState.CONNECTED) "قطع اتصال" else "برقراری اتصال",
+            tint = iconTint,
+            modifier = Modifier.size(diameter * 0.14f),
+        )
     }
-    SText(sessionClockText(start, now), size = 16.sp, weight = FontWeight.SemiBold, ltr = true)
 }
 
+/** Quiet-giant status word under the dial — Medium weight, 34sp, letter-spaced. */
+@Composable
+private fun StatusWord(state: ConnectionState) {
+    val sx = LocalSx.current
+    val (head, sub) = when (state) {
+        ConnectionState.CONNECTED -> "امن و متصل" to "تونل فعال است؛ داده‌های شما رمز می‌شود"
+        ConnectionState.CONNECTING -> "در حال برقراری" to null
+        ConnectionState.DISCONNECTING -> "در حال قطع" to null
+        ConnectionState.ERROR -> "اتصال برقرار نشد" to "دوباره لمس کنید یا موتور دیگری را امتحان کنید"
+        else -> "محافظت خاموش" to "دایره را لمس کنید تا تونل بالا بیاید"
+    }
+    androidx.compose.material3.Text(
+        head,
+        style = androidx.compose.ui.text.TextStyle(
+            fontFamily = Vazir,
+            fontSize = 34.sp * sx.textScale,
+            fontWeight = FontWeight.Medium,
+            color = if (state == ConnectionState.ERROR || state == ConnectionState.DISCONNECTED) sx.text else sx.text,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (sub != null) SText(sub, size = 12.5.sp, color = sx.textDim, align = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+    if (state == ConnectionState.CONNECTING) ConnectStep(locationState())
+}
+
+@Composable
+private fun locationState(): CurrentLocation = LocationState.current.collectAsStateWithLifecycle().value
+
+/** Live connect progress: engine, step counter, seconds. One dim line, no chrome. */
 @Composable
 private fun ConnectStep(location: CurrentLocation) {
     val sx = LocalSx.current
-    val auto by AutoConnector.progress.collectAsStateWithLifecycle()
+    val auto by com.uacspoofer.mobile.simorgh.auto.AutoConnector.progress.collectAsStateWithLifecycle()
     val engine = auto.engine ?: location.engine
-    val tor = TorStatusStore.status.collectAsStateWithLifecycle().value
-    val pow = PowStatusStore.status.collectAsStateWithLifecycle().value
-    val foxy = FoxyStatusStore.status.collectAsStateWithLifecycle().value
-    val direct = com.uacspoofer.mobile.engine.direct.DirectStatusStore.status.collectAsStateWithLifecycle().value
-    val wg = com.uacspoofer.mobile.engine.wireguard.WgStatusStore.status.collectAsStateWithLifecycle().value
-    val geph = com.uacspoofer.mobile.engine.geph.GephStatusStore.status.collectAsStateWithLifecycle().value
-    // Which step the engine is on right now, so the user sees it is still working.
+    val tor by com.uacspoofer.mobile.engine.tor.TorStatusStore.status.collectAsStateWithLifecycle()
+    val pow by com.uacspoofer.mobile.engine.pow.PowStatusStore.status.collectAsStateWithLifecycle()
+    val foxy by com.uacspoofer.mobile.engine.foxy.FoxyStatusStore.status.collectAsStateWithLifecycle()
+    val direct by com.uacspoofer.mobile.engine.direct.DirectStatusStore.status.collectAsStateWithLifecycle()
+    val wg by com.uacspoofer.mobile.engine.wireguard.WgStatusStore.status.collectAsStateWithLifecycle()
+    val geph by com.uacspoofer.mobile.engine.geph.GephStatusStore.status.collectAsStateWithLifecycle()
     val (percent, step) = when {
         engine.isTor -> tor.bootstrapPercent to tor.detail
         engine.isPow -> pow.progressPercent to pow.detail
@@ -324,7 +344,7 @@ private fun ConnectStep(location: CurrentLocation) {
     if (seconds >= 5) SText("لطفاً صبر کنید؛ اتصال در ایران ممکن است تا یک دقیقه طول بکشد.", size = 11.5.sp, color = sx.textFaint)
 }
 
-/** Real engine name, with the PoW exit mode resolved (Cloudflare WARP / Psiphon / both). */
+/** Real engine name, with the PoW exit mode resolved. */
 @Composable
 internal fun engineName(engine: EngineMode): String {
     if (engine != EngineMode.UAC_POW) return engineDisplayName(engine)
@@ -333,65 +353,21 @@ internal fun engineName(engine: EngineMode): String {
     return engineDisplayName(engine, pow.exitMode)
 }
 
-// ---------------------------------------------------------------- stat slab
-
-/**
- * Three tiles on three different role tints — primary (session), tertiary (engine),
- * secondary (usage) — the skill's rich-color rule in one row, on rising container levels.
- */
-@Composable
-private fun StatSlab(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
-    val context = LocalContext.current
-    val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
-    val today by remember { derivedStateOf { usage.firstOrNull { it.epochDay == com.uacspoofer.mobile.vpn.DailyTrafficStore.today() }?.totalBytes ?: 0L } }
-    val (v, u) = formatBytesFa(today)
-    val auto by remember(context) { AutoEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
-    val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
-    val engine = location.engine
-    val base = if (auto.enabled && !live) "Auto" else engineName(engine)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatTile(Modifier.weight(1f), label = "جلسه", tint = LocalSx.current.accent) { SessionClock() }
-        StatTile(Modifier.weight(1.15f), label = "موتور", tint = LocalSx.current.tertiary, onClick = onOpenEngines) {
-            SText(base, size = 14.sp, weight = FontWeight.Bold, ltr = true, maxLines = 2)
-        }
-        StatTile(Modifier.weight(1f), label = "مصرف امروز", tint = LocalSx.current.secondary) {
-            SText("$v $u", size = 14.sp, weight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun StatTile(weight: Modifier, label: String, tint: Color, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
-    val sx = LocalSx.current
-    Column(
-        weight.then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
-            .sxCard(sx, RoundedCornerShape(20.dp))
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SText(label, size = 10.5.sp, color = sx.textFaint, weight = FontWeight.Medium, maxLines = 1)
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.size(width = 22.dp, height = 2.5.dp).clip(RoundedCornerShape(2.dp)).background(tint.copy(alpha = 0.65f)))
-        Spacer(Modifier.height(6.dp))
-        value()
-    }
-}
-
-// ---------------------------------------------------------------- location + shortcuts
+// ---------------------------------------------------------------- target line
 
 private fun placeLabel(code: String, city: String?): String {
     val country = countryName(code)
     return if (!city.isNullOrBlank() && country.isNotEmpty()) "$country - $city" else country
 }
 
-/** The location card: the big selector. Accent-tinted while a session runs. */
+/** The location target: a full-width hairline line — flag, title, latency, chevron. */
 @Composable
-private fun LocationSlab(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
+private fun TargetLine(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
     val sx = LocalSx.current
+    val context = LocalContext.current
     val code = location.stickyCode
     val mismatch = location.exitMismatchCode
     val city = location.exit.city.takeIf { location.exitVerified && it.isNotBlank() && mismatch.isEmpty() }
-    val context = LocalContext.current
     val pow by remember(context) { PowEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
     val home by ExitIpChecker.home.collectAsStateWithLifecycle()
     val warp = state == ConnectionState.CONNECTED &&
@@ -409,35 +385,97 @@ private fun LocationSlab(state: ConnectionState, location: CurrentLocation, onOp
         mismatch.isNotEmpty() -> { title = placeLabel(code, null); subtitle = "مکان انتخاب‌شده · خروجی واقعی: ${countryName(mismatch)}" }
         else -> { title = placeLabel(code, city); subtitle = if (state == ConnectionState.CONNECTED && !location.showingSelection) "مکان فعلی" else "مکان انتخاب‌شده" }
     }
-    Row(
-        Modifier.fillMaxWidth().sxCard(sx, highlight = state == ConnectionState.CONNECTED).sxClick(onOpenLocations).padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (smart) {
-            // Smart location: a cookie tile (shape variety) with the globe.
-            Box(Modifier.size(48.dp).clip(FxSh.cookie(rotation = 10f)).background(sx.accent.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(22.dp))
+    Column(Modifier.fillMaxWidth()) {
+        DividerLine()
+        Row(
+            Modifier.fillMaxWidth().sxClick(onOpenLocations).padding(horizontal = 2.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (smart) {
+                Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(24.dp))
+            } else {
+                FlagBox(code, 24.dp)
             }
-        } else {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(sx.surfaceHigh), contentAlignment = Alignment.Center) {
-                FlagBox(code, 30.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                SText(subtitle, size = 11.sp, color = sx.textDim)
+                SText(title, size = 18.sp, weight = FontWeight.SemiBold, maxLines = 1)
             }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = sx.accent, modifier = Modifier.size(24.dp))
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            SText(subtitle, size = 11.5.sp, color = sx.textDim)
-            // Title emphasized: the 19sp SemiBold variant for the slab headline.
-            SText(title, size = FxType.TITLE_EMPHASIZED.sp, weight = FontWeight.SemiBold, maxLines = 1)
-        }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = sx.accent, modifier = Modifier.size(26.dp))
+        DividerLine()
     }
 }
 
+// ---------------------------------------------------------------- ticker
+
 /**
- * What «مکان اخیر» shows: the place used BEFORE the current connection. While connected the
- * newest entry is the current session, so it is skipped; disconnected, the newest entry is the
- * previous connection. Never empty when there was one: an exit in the user's own country (WARP,
- * Direct) is named by its engine instead of the home country.
+ * The live ticker: session clock, today's traffic, the engine — three instrument
+ * read-outs on one hairline, divided by thin vertical rules.
+ */
+@Composable
+private fun Ticker(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
+    val sx = LocalSx.current
+    val context = LocalContext.current
+    val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
+    val today by remember { androidx.compose.runtime.derivedStateOf { usage.firstOrNull { it.epochDay == com.uacspoofer.mobile.vpn.DailyTrafficStore.today() }?.totalBytes ?: 0L } }
+    val (v, u) = formatBytesFa(today)
+    val auto by remember(context) { com.uacspoofer.mobile.simorgh.auto.AutoEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
+    val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
+    val engineLabel = if (auto.enabled && !live) "Auto" else engineName(location.engine)
+
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        TickerCell("جلسه", Modifier.weight(1f)) { SessionClock() }
+        TickerSep()
+        TickerCell("موتور", Modifier.weight(1.2f).sxClick(onOpenEngines)) {
+            SText(engineLabel, size = 14.sp, weight = FontWeight.SemiBold, ltr = true, maxLines = 1)
+        }
+        TickerSep()
+        TickerCell("مصرف امروز", Modifier.weight(1f)) {
+            SText("$v $u", size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun TickerCell(label: String, modifier: Modifier, value: @Composable () -> Unit) {
+    val sx = LocalSx.current
+    Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        SText(label, size = 9.5.sp, color = sx.textFaint, weight = FontWeight.Medium, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        value()
+    }
+}
+
+@Composable
+private fun TickerSep() {
+    Box(Modifier.width(1.dp).height(30.dp).background(LocalSx.current.hairline))
+}
+
+/**
+ * HH:MM:SS of the running session — the only per-second Text on the screen.
+ */
+@Composable
+private fun SessionClock() {
+    val start by ConnectionStateStore.connectedSinceMs.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(start, lifecycle) {
+        if (start <= 0) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(1_000L - now % 1_000L)
+            }
+        }
+    }
+    SText(sessionClockText(start, now), size = 14.sp, weight = FontWeight.SemiBold, ltr = true)
+}
+
+// ---------------------------------------------------------------- legacy helpers (kept for compatibility)
+
+/**
+ * What «مکان اخیر» shows: the place used BEFORE the current connection.
  */
 internal data class RecentPlace(val code: String, val title: String, val entry: RecentLocation)
 
@@ -461,305 +499,7 @@ internal fun recentPlace(
     }
 }
 
-/** The shortcut strip: smart and recent side by side, as compact wide tiles that scroll. */
-@Composable
-private fun QuickStrip(onConnect: () -> Unit) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val fastest by FastestRepository.state.collectAsStateWithLifecycle()
-    val recent by remember(context) { RecentLocations.get(context) }.items.collectAsStateWithLifecycle()
-    val home by ExitIpChecker.home.collectAsStateWithLifecycle()
-    val location by LocationState.current.collectAsStateWithLifecycle()
-    val pow by remember(context) { PowEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
-    val wgLib by remember(context) { com.uacspoofer.mobile.engine.wireguard.WgTunnelStore.get(context) }.library.collectAsStateWithLifecycle()
-    val engine = location.engine
-    val autoEngine = location.selection.autoEngine && !location.live
-    val smart = remember(fastest, engine, autoEngine, wgLib, pow.exitMode, home.countryCode) {
-        SmartLocation.pick(
-            engine = engine,
-            autoEngine = autoEngine,
-            rows = fastest.rows,
-            wgTunnels = wgLib.tunnels.map { t -> WgCandidate(t.id, t.countryCode.orEmpty(), t.name, wgLib.results[t.id]?.takeIf { it.ok }?.latencyMs) },
-            powExit = pow.exitMode,
-            homeCode = home.countryCode,
-            countryLabel = { countryName(it) },
-        )
-    }
-    val connected = ConnectionStateStore.state.collectAsStateWithLifecycle().value == ConnectionState.CONNECTED
-    val last = remember(recent, home.countryCode, connected) { recentPlace(recent, home.countryCode, connected) }
-    // Two equal tiles fill the row — no half-clipped card at the viewport edge.
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        StripTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.Bolt,
-            tint = sx.accent,
-            title = "مکان هوشمند",
-            value = smart?.title ?: "یافتن سریع‌ترین",
-            code = smart?.code,
-            accent = smart != null,
-        ) {
-            if (smart != null) SelectionActions.apply(context, smart.target, onConnect) else FastestRepository.pingAll(context)
-        }
-        StripTile(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.Schedule,
-            tint = sx.tertiary,
-            title = "مکان اخیر",
-            value = last?.title ?: "هنوز اتصالی نیست",
-            code = last?.code,
-            accent = last != null,
-        ) {
-            last?.entry?.let { SelectionActions.apply(context, Target(it.engine, it.selectedCode, it.profileId), onConnect) }
-        }
-    }
-}
-
-@Composable
-private fun StripTile(
-    modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
-    title: String,
-    value: String,
-    code: String?,
-    accent: Boolean,
-    onClick: () -> Unit,
-) {
-    val sx = LocalSx.current
-    Row(
-        modifier
-            .sxCard(sx, RoundedCornerShape(20.dp))
-            .sxClick(onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Cookie badge (shape variety) tinted by the row's role colour.
-        Box(Modifier.size(40.dp).clip(FxSh.cookie(rotation = -12f)).background(tint.copy(alpha = if (sx.light) 0.13f else 0.17f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            SText(title, size = 11.sp, color = sx.textDim, weight = FontWeight.Medium)
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!code.isNullOrEmpty()) {
-                    FlagBox(code, 18.dp)
-                    Spacer(Modifier.width(7.dp))
-                }
-                SText(value, size = 14.5.sp, weight = FontWeight.Bold, color = if (accent) sx.text else sx.textDim, maxLines = 1)
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- bento cards
-
-/** Grid cell dispatch. Each bento tile is a label line plus one big readable value. */
-@Composable
-private fun BentoCard(
-    card: HomeCard,
-    state: ConnectionState,
-    location: CurrentLocation,
-    listState: LazyListState,
-    onConnect: () -> Unit,
-    onOpenLocations: () -> Unit,
-    onOpenEngines: () -> Unit,
-    modifier: Modifier,
-) {
-    when (card) {
-        HomeCard.MAP -> MapCard(location, listState, modifier)
-        HomeCard.TIME -> TimeTile(modifier)
-        HomeCard.ENGINE -> EngineTile(state, location, onOpenEngines, modifier)
-        HomeCard.USAGE -> UsageTile(modifier)
-        HomeCard.AUTOCONNECT -> AutoConnectTile(modifier)
-        HomeCard.LOCATION, HomeCard.SHORTCUTS -> {}
-    }
-}
-
-@Composable
-private fun MapCard(location: CurrentLocation, listState: LazyListState, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val home by ExitIpChecker.home.collectAsStateWithLifecycle()
-    val connected = location.connection == ConnectionState.CONNECTED
-    val focus = if (connected) location.displayCode.ifEmpty { home.countryCode } else home.countryCode.ifEmpty { location.displayCode }
-    val view = remember(focus, home.countryCode, connected) { MapView(focus = focus.uppercase(), home = home.countryCode.uppercase(), connected = connected) }
-    // The country shown in the tooltip lights up: accent while protected, a muted warning tint while not.
-    val highlight = remember(sx, connected) {
-        if (connected) lerp(sx.mapLand, sx.accent, if (sx.light) 0.42f else 0.55f)
-        else lerp(sx.mapLand, sx.bad, if (sx.light) 0.22f else 0.35f)
-    }
-    // Animate only while it can be seen: resumed (screen on, app in front) and not scrolling.
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val scrolling by remember(listState) { derivedStateOf { listState.isScrollInProgress } }
-    val active = lifecycle.isAtLeast(Lifecycle.State.RESUMED) && !scrolling
-    Box(modifier.fillMaxWidth().height(if (sx.compact) 150.dp else 166.dp).sxCard(sx).background(sx.mapSea)) {
-        WorldMapCanvas(view, mapMotionFor(sx.anim, sx.mapAnim), active, Modifier.fillMaxSize(), dotColor = sx.accent, highlight = highlight)
-        MapTooltip(location, home.ip, home.countryCode, home.city, Modifier.align(Alignment.Center).padding(start = 40.dp)) {
-            SimorghRuntime.recheckExit(context)
-        }
-    }
-}
-
-@Composable
-private fun MapTooltip(location: CurrentLocation, homeIp: String, homeCode: String, homeCity: String, modifier: Modifier, onRefresh: () -> Unit) {
-    val sx = LocalSx.current
-    val exit = location.exit
-    val connected = location.connection == ConnectionState.CONNECTED
-    val code = if (connected) location.displayCode else homeCode
-    val context = LocalContext.current
-    val pow by remember(context) { PowEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
-    val warp = connected && SmartLocation.isWarpHomeExit(location.engine, pow.exitMode, code, homeCode)
-    val city = if (connected) exit.city.takeIf { location.exitVerified && it.isNotBlank() } else homeCity.takeIf { it.isNotBlank() }
-    val ip = when {
-        exit.phase == ExitPhase.CHECKING -> "…"
-        connected && location.exitVerified -> exit.ip
-        !connected && homeIp.isNotBlank() -> homeIp
-        !connected && exit.known && !exit.viaTunnel -> exit.ip
-        else -> "—"
-    }
-    Column(
-        modifier
-            .widthIn(min = 150.dp, max = 230.dp)
-            .sxCard(sx, RoundedCornerShape(14.dp))
-            .then(if (sx.light) Modifier else Modifier.background(sx.surfaceHigh))
-            .sxClick(onRefresh)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        SText(if (warp) SmartLocation.WARP_LABEL else placeLabel(code, city).ifEmpty { if (connected) "سریع‌ترین مکان" else "مکان شما" }, size = 13.sp, weight = FontWeight.SemiBold)
-        Spacer(Modifier.height(2.dp))
-        SText(if (connected) "IP شما" else "IP فعلی · محافظت نشده", size = 11.sp, color = sx.textDim, ltr = !connected)
-        SText(ip, size = 14.sp, weight = FontWeight.Bold, color = if (connected) sx.accent else sx.bad, ltr = true, latin = true)
-    }
-}
-
-@Immutable
-private data class Bars(val values: List<Float>)
-
-@Composable
-private fun WeekBars(bars: Bars, modifier: Modifier = Modifier) {
-    val sx = LocalSx.current
-    val on = sx.accent
-    val off = sx.stroke
-    Box(
-        modifier.width(64.dp).height(30.dp).drawWithCache {
-            val n = bars.values.size.coerceAtLeast(1)
-            val gap = 3.dp.toPx()
-            val bw = (size.width - gap * (n - 1)) / n
-            val radius = CornerRadius(2.dp.toPx())
-            val minH = 6.dp.toPx()
-            onDrawBehind {
-                // Oldest on the left, today on the right (numbers read LTR, like the mockup).
-                bars.values.forEachIndexed { i, v ->
-                    val h = if (v <= 0f) size.height else (v.coerceIn(0f, 1f) * size.height).coerceAtLeast(minH)
-                    drawRoundRect(if (v > 0f) on else off, Offset(i * (bw + gap), size.height - h), Size(bw, h), radius)
-                }
-            }
-        },
-    )
-}
-
-/** Bento tile: label on top, the week bars and the total below. */
-@Composable
-private fun TimeTile(modifier: Modifier) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val data by remember(context) { ProtectedTimeStore.get(context) }.days.collectAsStateWithLifecycle()
-    // Recomputed once a minute while a session runs; nothing else ticks here.
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(data.sessionStartMs) {
-        now = System.currentTimeMillis()
-        while (data.sessionStartMs > 0) {
-            delay(60_000L)
-            now = System.currentTimeMillis()
-        }
-    }
-    val days = remember(data, now / 60_000L) { data.lastDays(now) }
-    val max = remember(days) { days.maxOf { it.second }.coerceAtLeast(60L) }
-    val week = remember(days) { days.sumOf { it.second } }
-    Column(modifier.fillMaxWidth().height(116.dp).sxCard(sx).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        SText("زمان محافظت", size = 11.sp, color = sx.textDim, weight = FontWeight.Medium)
-        Spacer(Modifier.weight(1f))
-        SText(formatDurationShortFa(week), size = 17.sp, weight = FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-            SText("این هفته", size = 10.sp, color = sx.textFaint, modifier = Modifier.weight(1f))
-            WeekBars(remember(days, max) { Bars(days.map { it.second.toFloat() / max }) })
-        }
-    }
-}
-
-/** Bento tile: the live engine, tappable into the engines zone. */
-@Composable
-private fun EngineTile(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit, modifier: Modifier) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val auto by remember(context) { AutoEngineStore.get(context) }.settings.collectAsStateWithLifecycle()
-    val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
-    val engine = location.engine
-    val base = if (auto.enabled && !live) "Auto" else engineName(engine)
-    val protocol by androidx.compose.runtime.produceState("", engine, location.selection.profileId, live) {
-        value = if (!engine.isXray || location.selection.profileId.isEmpty()) {
-            ""
-        } else {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    com.uacspoofer.mobile.profiles.ProfileStore(context).snapshot().allProfiles.firstOrNull { it.id == location.selection.profileId }?.protocol?.wireName?.uppercase()
-                }.getOrNull().orEmpty()
-            }
-        }
-    }
-    Column(modifier.fillMaxWidth().height(116.dp).sxCard(sx).sxClick(onOpenEngines).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Tertiary role (violet) — engines carry the tertiary tint across the app.
-            Icon(Icons.Outlined.Star, null, tint = sx.tertiary, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            SText("موتور اتصال", size = 11.sp, color = sx.textDim, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        }
-        Spacer(Modifier.weight(1f))
-        SText(if (protocol.isNotEmpty()) "$base · $protocol" else base, size = 14.sp, weight = FontWeight.Bold, ltr = true, maxLines = 2)
-        SText(if (state == ConnectionState.CONNECTED) "متصل" else if (auto.enabled) "انتخاب خودکار" else "انتخاب دستی", size = 10.sp, color = sx.textFaint)
-    }
-}
-
-/** Bento tile: today's data usage (hidden by default). */
-@Composable
-private fun UsageTile(modifier: Modifier) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
-    // DailyTrafficStore ticks with traffic; only the derived total is shown, so recomposition
-    // stops at this tile and only when today's total really changes.
-    val today by remember { derivedStateOf { usage.firstOrNull { it.epochDay == com.uacspoofer.mobile.vpn.DailyTrafficStore.today() }?.totalBytes ?: 0L } }
-    val (v, u) = formatBytesFa(today)
-    Column(modifier.fillMaxWidth().height(116.dp).sxCard(sx).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        SText("مصرف داده", size = 11.sp, color = sx.textDim, weight = FontWeight.Medium)
-        Spacer(Modifier.weight(1f))
-        SText("$v $u", size = 17.sp, weight = FontWeight.Bold)
-        SText("امروز", size = 10.sp, color = sx.textFaint)
-    }
-}
-
-/** Bento tile: the auto-connect switch (hidden by default). */
-@Composable
-private fun AutoConnectTile(modifier: Modifier) {
-    val context = LocalContext.current
-    val sx = LocalSx.current
-    val guard = remember(context) { com.uacspoofer.mobile.settings.NetworkGuardStore.get(context) }
-    val g by guard.settings.collectAsStateWithLifecycle()
-    Row(modifier.fillMaxWidth().height(116.dp).sxCard(sx).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            SText("اتصال خودکار", size = 11.sp, color = sx.textDim, weight = FontWeight.Medium)
-            SText(if (g.autoConnect) "روشن" else "خاموش", size = 15.sp, weight = FontWeight.Bold)
-        }
-        SToggle(g.autoConnect, { runCatching { guard.setAutoConnect(it) } })
-    }
-}
-
-/** "18 ساعت" / "45 دقیقه" for the week total. */
+/** "18 ساعت" / "45 دقیقه" for totals. */
 internal fun formatDurationShortFa(seconds: Long): String {
     val s = seconds.coerceAtLeast(0L)
     val h = s / 3600
@@ -768,26 +508,5 @@ internal fun formatDurationShortFa(seconds: Long): String {
         h > 0 -> "$h ساعت"
         m > 0 -> "$m دقیقه"
         else -> "۰ دقیقه"
-    }
-}
-
-@Composable
-internal fun RoundIconButtonFlat(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    tint: androidx.compose.ui.graphics.Color = LocalSx.current.text,
-    iconSize: androidx.compose.ui.unit.Dp = 26.dp,
-    size: androidx.compose.ui.unit.Dp = 48.dp,
-) {
-    val sx = LocalSx.current
-    Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.30f))
-            .background(sx.glassFillHigh)
-            .sxClick(onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, tint = tint, modifier = Modifier.size(iconSize))
     }
 }
