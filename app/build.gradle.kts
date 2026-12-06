@@ -39,8 +39,8 @@ android {
         applicationId = "app.fx.vpn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "8.0.0"
+        versionCode = 10
+        versionName = "8.0.1"
 
         buildConfigField("boolean", "TV_MODE", "false")
         // FX VPN is an independently signed fork: by default the release integrity check

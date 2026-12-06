@@ -412,12 +412,12 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel): SxColor
         mapLand = s.surfaceContainerHigh,
         mapBorder = s.surfaceContainerLow,
         accent2 = if (lightBg) s.tertiary else lerp(s.primary, Color(0xFF64D2FF), 0.5f),
-        glassTint = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.62f) else Color(0xFFFFFFFF).copy(alpha = 0.075f),
-        glassTintHigh = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.74f) else Color(0xFFFFFFFF).copy(alpha = 0.11f),
+        glassTint = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.66f) else Color(0xFFFFFFFF).copy(alpha = 0.075f),
+        glassTintHigh = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.78f) else Color(0xFFFFFFFF).copy(alpha = 0.11f),
         glassEdgeTop = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.95f) else Color(0xFFFFFFFF).copy(alpha = 0.30f),
         glassEdgeLow = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.40f) else Color(0xFFFFFFFF).copy(alpha = 0.05f),
         prism = when {
-            lightBg -> 0.85f
+            lightBg -> 1.06f // Day aurora pushed higher so the panes read on light
             amoledish -> 0.38f // OLED keeps a whisper of aurora; the panes go near-flat
             else -> 1f
         },
@@ -451,11 +451,11 @@ internal fun DrawScope.drawPrism(sx: SxColors, size: Size, boost: Float = 1f) {
         )
     }
     // The primary falls from the top rim, slightly leading of center.
-    glow(sx.accent, 0.26f, w * 0.42f, -h * 0.16f, reach * 0.78f)
+    glow(sx.accent, if (sx.light) 0.34f else 0.26f, w * 0.42f, -h * 0.16f, reach * 0.78f)
     // Violet pools low on the leading side.
-    glow(sx.tertiary, 0.15f, w * 0.08f, h * 1.05f, reach * 0.55f)
+    glow(sx.tertiary, if (sx.light) 0.22f else 0.15f, w * 0.08f, h * 1.05f, reach * 0.55f)
     // Cyan glimmers low on the trailing side.
-    glow(sx.accent2, 0.12f, w * 0.95f, h * 1.02f, reach * 0.48f)
+    glow(sx.accent2, if (sx.light) 0.17f else 0.12f, w * 0.95f, h * 1.02f, reach * 0.48f)
     // The base deepens toward the feet — the NIA top-to-bottom gradient.
     drawRect(
         Brush.verticalGradient(
