@@ -368,7 +368,7 @@ val LocalSx = staticCompositionLocalOf { fxSxFor(fxDarkScheme(), ShellPrefs(), A
 
 /** WCAG relative luminance, computed locally: the reliable skin test. */
 private fun Color.lum(): Float {
-    fun ch(v: Float): Float = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4f).toFloat()
+    fun ch(v: Float): Float = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
     return 0.2126f * ch(red) + 0.7152f * ch(green) + 0.0722f * ch(blue)
 }
 
