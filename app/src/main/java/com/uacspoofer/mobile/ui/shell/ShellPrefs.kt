@@ -37,13 +37,12 @@ data class ShellPrefs(
     val textScale: Float get() = TEXT_SCALES[textStep.coerceIn(0, 3)]
 
     companion object {
-        /** Liquid Glass default: iOS blue. The dark theme brightens it for contrast. */
-        const val DEFAULT_ACCENT = 0xFF0A84FF
-        /** Older defaults (Express green and its teal predecessor) migrate to the new default. */
-        const val OLD_DEFAULT_ACCENT = 0xFF1F7A5C
-        val LEGACY_ACCENTS = setOf(OLD_DEFAULT_ACCENT, 0xFF3ED6B0L)
+        /** FX 8.1 default: the standard VPN green — protected = green. */
+        const val DEFAULT_ACCENT = 0xFF30D158
+        /** Older defaults (iOS blue and the Express teal) migrate to the green. */
+        val LEGACY_ACCENTS = setOf(0xFF0A84FFL, 0xFF1F7A5CL, 0xFF3ED6B0L)
         val DEFAULT_HIDDEN = setOf(HomeCard.USAGE, HomeCard.AUTOCONNECT)
-        val ACCENTS = listOf(DEFAULT_ACCENT, 0xFF64D2FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF8E8E93)
+        val ACCENTS = listOf(DEFAULT_ACCENT, 0xFF64D2FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF9F0A, 0xFFFFD60A, 0xFF74D0F1, 0xFF8E8E93)
         val TEXT_SCALES = listOf(0.92f, 1f, 1.08f, 1.16f)
     }
 }

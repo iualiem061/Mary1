@@ -165,7 +165,7 @@ fun PersonalizeScreen(onBack: () -> Unit) {
     }
 }
 
-private val ACCENT_NAMES: Map<Int, String> = mapOf(0 to "آبی", 1 to "فیروزه‌ای", 2 to "بنفش", 3 to "صورتی", 4 to "نارنجی", 5 to "زرد", 6 to "آسمانی", 7 to "سبز")
+private val ACCENT_NAMES: Map<Int, String> = mapOf(0 to "سبز", 1 to "فیروزه‌ای", 2 to "بنفش", 3 to "صورتی", 4 to "نارنجی", 5 to "زرد", 6 to "آسمانی", 7 to "خاکستری")
 
 @Composable
 private fun SkinSwatch(skin: Skin, selected: Boolean) {

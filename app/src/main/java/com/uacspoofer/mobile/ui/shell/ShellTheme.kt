@@ -3,7 +3,6 @@
 package com.uacspoofer.mobile.ui.shell
 
 
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -48,8 +47,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,22 +75,17 @@ import com.uacspoofer.mobile.ui.CountryFlagResources
 import com.uacspoofer.mobile.ui.LocalHomePersian
 import com.uacspoofer.mobile.ui.PingQuality
 import com.uacspoofer.mobile.ui.pingQuality
-import kotlin.math.max
 
 /*
- * FX PRISM 8.0 — the design core, synthesized from four references:
+ * FX 8.1 BENTO — the design core, rebuilt on ZedSecure's Bento language:
  *
- *  - Now in Android (Google): the token architecture — a full Material 3 role set,
- *    the M3 type scale set in Vazir, M3 shape tokens, and a gradient stage behind
- *    every screen instead of flat backgrounds.
- *  - ProtonVPN: the identity of the connection screen — the deep-navy night skin,
- *    the protected-green accent (#2CFFCC family), and the home hierarchy
- *    (status word → connect action → location → recents → quiet stats).
- *  - IVPN: the privacy-first restraint — muted labels, hairline statistics,
- *    an OLED true-black skin, and one accent doing all the talking.
- *  - ZedSecure: the glass material — every surface is a frosted pane: a blurred
- *    copy of the aurora behind it, a translucent tint, and a specular hairline
- *    edge that catches the light on its top rim.
+ *  - ZedSecure Bento: the material itself — solid opaque blocks on flat ground,
+ *    a neutral surface ladder, one green doing the talking, generous metric gaps
+ *    (16dp gutters, 8-12dp gaps), the connect bar pinned at the feet of the home.
+ *  - Now in Android (Google): the token architecture — the full Material 3 role
+ *    set, the M3 type scale in Vazir, the M3 shape tokens.
+ *  - IVPN: the restraint — true-black night skin, hairline statistics, one accent.
+ *  - ProtonVPN: only the connection hierarchy (status → action → location).
  *
  * Layer 1 (this file) defines the whole visual language; the shell, home and kit
  * are layered on top of it, and the legacy pages read it through [SxColors].
@@ -126,110 +118,116 @@ object FxMotion {
 
 // ------------------------------------------------------------------ M3 schemes
 
-/** FX Prism blue seed — the iOS-blue brand stays the primary of the default schemes. */
-private val FX_BLUE = Color(0xFF0A84FF)
+/**
+ * FX 8.1 seed — the standard VPN green: protected = green, on a neutral,
+ * blue-free shell. This is the default accent of every standard skin.
+ */
+private val FX_GREEN = Color(0xFF30D158)
 
-/** ProtonVPN's protected green, tuned for FX: the "you are safe" voice of the night skin. */
-internal val PRISM_GREEN_DARK = Color(0xFF2CFFCC)
-internal val PRISM_GREEN_LIGHT = Color(0xFF1C9C7C)
+/** The standard "protected" green for text/labels on black. */
+internal val PRISM_GREEN_DARK = Color(0xFF3EDC84)
+internal val PRISM_GREEN_LIGHT = Color(0xFF15803D)
 
 /**
- * Prism Night — the dark scheme from the FX seed: a deep indigo-navy shell (the
- * ProtonVPN upsell-navy depth), a bright sky-blue primary family, the NIA purple
- * tertiary, and the quiet five-step container ladder the glass panels float over.
+ * FX Standard Dark — true neutral black (no blue cast, no navy): pure #000000
+ * ground, a neutral gray container ladder, near-white ink. The only chromatic
+ * roles are the green primary, the red error, the amber warn. Standard, calm,
+ * never muddy.
  */
-internal fun fxDarkScheme(accent: Color = FX_BLUE, amoled: Boolean = false): ColorScheme {
-    val a = if (accent == FX_BLUE) accent else accent.rebalancedForDark()
+internal fun fxDarkScheme(accent: Color = FX_GREEN, amoled: Boolean = false): ColorScheme {
+    val green = accent == FX_GREEN
+    val a = if (green) PRISM_GREEN_DARK else accent.rebalancedForDark()
     val base = darkColorScheme(
-        primary = if (accent == FX_BLUE) Color(0xFF8FB8FF) else a,
-        onPrimary = if (accent == FX_BLUE) Color(0xFF00294A) else a.darkPair(),
-        primaryContainer = if (accent == FX_BLUE) Color(0xFF1C4B8F) else lerp(a, Color(0xFF060B16), 0.42f),
-        onPrimaryContainer = if (accent == FX_BLUE) Color(0xFFD9E4FF) else a.lightPair(),
-        secondary = Color(0xFFA9C0D6),
-        onSecondary = Color(0xFF17323F),
-        secondaryContainer = Color(0xFF2E485B),
-        onSecondaryContainer = Color(0xFFC5E3F5),
-        tertiary = Color(0xFFC9BDFF),
-        onTertiary = Color(0xFF32205E),
-        tertiaryContainer = Color(0xFF493980),
-        onTertiaryContainer = Color(0xFFE5DEFF),
+        primary = a,
+        onPrimary = if (green) Color(0xFF03230F) else a.darkPair(),
+        primaryContainer = if (green) Color(0xFF10522B) else lerp(a, Color(0xFF0A0A0A), 0.46f),
+        onPrimaryContainer = if (green) Color(0xFFB5F5CB) else a.lightPair(),
+        secondary = Color(0xFFABABAB),
+        onSecondary = Color(0xFF171717),
+        secondaryContainer = Color(0xFF262626),
+        onSecondaryContainer = Color(0xFFD6D6D6),
+        tertiary = Color(0xFFCFCFCF),
+        onTertiary = Color(0xFF1C1C1C),
+        tertiaryContainer = Color(0xFF2E2E2E),
+        onTertiaryContainer = Color(0xFFE6E6E6),
         error = Color(0xFFFFB4AB),
         onError = Color(0xFF690005),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
-        background = if (amoled) Color(0xFF000000) else Color(0xFF060B16),
-        onBackground = Color(0xFFE3E8EF),
-        surface = if (amoled) Color(0xFF000000) else Color(0xFF060B16),
-        onSurface = Color(0xFFE3E8EF),
-        surfaceVariant = Color(0xFF2A3441),
-        onSurfaceVariant = Color(0xFFB9C3D5),
+        background = Color(0xFF000000),
+        onBackground = Color(0xFFEDEDED),
+        surface = Color(0xFF000000),
+        onSurface = Color(0xFFEDEDED),
+        surfaceVariant = Color(0xFF262626),
+        onSurfaceVariant = Color(0xFFB3B3B3),
         surfaceTint = a,
-        inverseSurface = Color(0xFFE3E8EF),
-        inverseOnSurface = Color(0xFF2A3441),
-        inversePrimary = if (accent == FX_BLUE) Color(0xFF1C4B8F) else lerp(a, Color(0xFF060B16), 0.30f),
-        outline = Color(0xFF8A93A3),
-        outlineVariant = if (amoled) Color(0xFF161B22) else Color(0xFF39465C),
+        inverseSurface = Color(0xFFEDEDED),
+        inverseOnSurface = Color(0xFF1F1F1F),
+        inversePrimary = if (green) Color(0xFF10522B) else lerp(a, Color(0xFF0A0A0A), 0.30f),
+        outline = Color(0xFF8A8A8A),
+        outlineVariant = if (amoled) Color(0xFF1C1C1C) else Color(0xFF2A2A2A),
         scrim = Color(0xFF000000),
     )
     return base.copy(
-        surfaceContainerLowest = if (amoled) Color(0xFF000000) else Color(0xFF040810),
-        surfaceContainerLow = if (amoled) Color(0xFF08090C) else Color(0xFF0A1120),
-        surfaceContainer = if (amoled) Color(0xFF0D0F14) else Color(0xFF0E1626),
-        surfaceContainerHigh = if (amoled) Color(0xFF12151B) else Color(0xFF142034),
-        surfaceContainerHighest = if (amoled) Color(0xFF181C23) else Color(0xFF1C2A44),
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = if (amoled) Color(0xFF080808) else Color(0xFF0C0C0C),
+        surfaceContainer = if (amoled) Color(0xFF0F0F0F) else Color(0xFF141414),
+        surfaceContainerHigh = if (amoled) Color(0xFF161616) else Color(0xFF1C1C1C),
+        surfaceContainerHighest = if (amoled) Color(0xFF1E1E1E) else Color(0xFF262626),
     )
 }
 
-/** Prism Day — the light scheme: cool paper neutrals, ink text, tonal primary family. */
-internal fun fxLightScheme(accent: Color = FX_BLUE): ColorScheme {
-    val a = if (accent == FX_BLUE) Color(0xFF0B57D0) else accent.rebalancedForLight()
+/** FX Standard Light — white paper, neutral gray containers, the deep green primary. */
+internal fun fxLightScheme(accent: Color = FX_GREEN): ColorScheme {
+    val green = accent == FX_GREEN
+    val a = if (green) PRISM_GREEN_LIGHT else accent.rebalancedForLight()
     return lightColorScheme(
         primary = a,
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = if (accent == FX_BLUE) Color(0xFFD7E3FF) else lerp(a, Color(0xFFFFFFFF), 0.78f),
-        onPrimaryContainer = if (accent == FX_BLUE) Color(0xFF002A62) else a.darkPair(),
-        secondary = Color(0xFF545F71),
+        primaryContainer = if (green) Color(0xFFC4EFD0) else lerp(a, Color(0xFFFFFFFF), 0.78f),
+        onPrimaryContainer = if (green) Color(0xFF07270F) else a.darkPair(),
+        secondary = Color(0xFF5E5E5E),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFD9E2F1),
-        onSecondaryContainer = Color(0xFF101C26),
-        tertiary = Color(0xFF6D56BC),
+        secondaryContainer = Color(0xFFE8E8E8),
+        onSecondaryContainer = Color(0xFF1F1F1F),
+        tertiary = Color(0xFF545454),
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFE7DEFF),
-        onTertiaryContainer = Color(0xFF251453),
+        tertiaryContainer = Color(0xFFE4E4E4),
+        onTertiaryContainer = Color(0xFF1A1A1A),
         error = Color(0xFFBA1A1A),
         onError = Color(0xFFFFFFFF),
         errorContainer = Color(0xFFFFDAD6),
         onErrorContainer = Color(0xFF690005),
-        background = Color(0xFFF6F8FD),
-        onBackground = Color(0xFF191C20),
-        surface = Color(0xFFF6F8FD),
-        onSurface = Color(0xFF191C20),
-        surfaceVariant = Color(0xFFDDE3EE),
-        onSurfaceVariant = Color(0xFF43474F),
+        background = Color(0xFFFFFFFF),
+        onBackground = Color(0xFF1A1A1A),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF1A1A1A),
+        surfaceVariant = Color(0xFFE4E4E4),
+        onSurfaceVariant = Color(0xFF555555),
         surfaceTint = a,
-        inverseSurface = Color(0xFF2E3136),
-        inverseOnSurface = Color(0xFFF0F1F5),
-        inversePrimary = Color(0xFF8FB8FF),
-        outline = Color(0xFF74777F),
-        outlineVariant = Color(0xFFC9CDD8),
+        inverseSurface = Color(0xFF2B2B2B),
+        inverseOnSurface = Color(0xFFF4F4F4),
+        inversePrimary = PRISM_GREEN_DARK,
+        outline = Color(0xFF737373),
+        outlineVariant = Color(0xFFD4D4D4),
         scrim = Color(0xFF000000),
     ).copy(
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF0F3FA),
-        surfaceContainer = Color(0xFFEAEEF6),
-        surfaceContainerHigh = Color(0xFFE4E9F2),
-        surfaceContainerHighest = Color(0xFFDEE4EE),
+        surfaceContainerLow = Color(0xFFF6F6F6),
+        surfaceContainer = Color(0xFFF0F0F0),
+        surfaceContainerHigh = Color(0xFFEAEAEA),
+        surfaceContainerHighest = Color(0xFFE4E4E4),
     )
 }
 
-/** Custom accents need a dark-mode primary that still clears the dark background. */
+/** Custom accents need a dark-mode primary that still clears the black ground. */
 private fun Color.rebalancedForDark(): Color = lerp(this, Color(0xFFFFFFFF), 0.42f)
 
 /** Custom accents in light mode need a primary deep enough for white text. */
-private fun Color.rebalancedForLight(): Color = lerp(this, Color(0xFF000814), 0.30f)
+private fun Color.rebalancedForLight(): Color = lerp(this, Color(0xFF0A0A0A), 0.30f)
 
 /** Deep pair (on-primary) for a custom accent. */
-private fun Color.darkPair(): Color = lerp(this, Color(0xFF000814), 0.62f)
+private fun Color.darkPair(): Color = lerp(this, Color(0xFF0A0A0A), 0.62f)
 
 /** Bright pair (on-primary-container) for a custom accent. */
 private fun Color.lightPair(): Color = lerp(this, Color(0xFFFFFFFF), 0.78f)
@@ -336,23 +334,19 @@ data class SxColors(
     val accent2: Color,
     /** Dot grid visibility (kept for API compatibility; Prism stage draws none). */
     val gridAlpha: Float = 0f,
-    /** Frosted fill of a glass pane (dark: smoke over aurora; light: milk over ivory). */
-    val glassTint: Color = Color.White.copy(alpha = 0.075f),
-    /** Frosted fill of a raised pane. */
-    val glassTintHigh: Color = Color.White.copy(alpha = 0.11f),
-    /** Specular edge, top rim (the pane catching the light). */
-    val glassEdgeTop: Color = Color.White.copy(alpha = 0.30f),
-    /** Specular edge, bottom rim. */
-    val glassEdgeLow: Color = Color.White.copy(alpha = 0.05f),
-    /** Strength of the aurora glows behind the glass (0 = flat, OLED-quiet). */
-    val prism: Float = 1f,
+    /** Frosted fill of a glass pane — FX 8.1: a solid opaque surface fill. */
+    val glassTint: Color = Color(0xFF141414),
+    /** Solid opaque fill of a raised pane. */
+    val glassTintHigh: Color = Color(0xFF1C1C1C),
+    /** Retained for compatibility; the standard pane draws the plain hairline. */
+    val glassEdgeTop: Color = Color(0xFF2A2A2A),
+    /** Retained for compatibility; the standard pane draws the plain hairline. */
+    val glassEdgeLow: Color = Color(0xFF2A2A2A),
+    /** Aurora strength — always 0 on FX 8.1 (flat standard stage, no glows). */
+    val prism: Float = 0f,
 ) {
-    /** Signal gradient: accent -> cyan (the one gradient the language allows). */
-    fun accentGrad(vertical: Boolean = true): Brush = if (vertical) {
-        Brush.verticalGradient(listOf(accent, accent2))
-    } else {
-        Brush.horizontalGradient(listOf(accent2, accent))
-    }
+    /** Signal gradient — FX 8.1 keeps it flat: the accent itself, no second hue. */
+    fun accentGrad(vertical: Boolean = true): Brush = Brush.verticalGradient(listOf(accent, accent))
 
     /** Ping quality -> status color. */
     fun pingColor(ms: Long?, timedOut: Boolean = false): Color = when (pingQuality(ms, timedOut)) {
@@ -371,10 +365,6 @@ private fun Color.lum(): Float {
     fun ch(v: Float): Float = if (v <= 0.03928f) v / 12.92f else Math.pow(((v + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
     return 0.2126f * ch(red) + 0.7152f * ch(green) + 0.0722f * ch(blue)
 }
-
-/** True when the frosted pane should run the real blur (S+ devices, enabled skins). */
-internal fun SxColors.canFrost(): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && prism > 0.55f
 
 /** Derives the whole bridge (Material roles + Prism material) from a Material scheme. */
 private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel): SxColors {
@@ -411,70 +401,32 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel): SxColor
         mapSea = s.surfaceContainerLowest,
         mapLand = s.surfaceContainerHigh,
         mapBorder = s.surfaceContainerLow,
-        accent2 = if (lightBg) s.tertiary else lerp(s.primary, Color(0xFF64D2FF), 0.5f),
-        glassTint = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.66f) else Color(0xFFFFFFFF).copy(alpha = 0.075f),
-        glassTintHigh = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.78f) else Color(0xFFFFFFFF).copy(alpha = 0.11f),
-        glassEdgeTop = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.95f) else Color(0xFFFFFFFF).copy(alpha = 0.30f),
-        glassEdgeLow = if (lightBg) Color(0xFFFFFFFF).copy(alpha = 0.40f) else Color(0xFFFFFFFF).copy(alpha = 0.05f),
-        prism = when {
-            lightBg -> 1.06f // Day aurora pushed higher so the panes read on light
-            amoledish -> 0.38f // OLED keeps a whisper of aurora; the panes go near-flat
-            else -> 1f
-        },
+        accent2 = s.primary,
+        glassTint = if (lightBg) Color(0xFFF0F0F0) else Color(0xFF0C0C0C),
+        glassTintHigh = if (lightBg) Color(0xFFEAEAEA) else Color(0xFF1C1C1C),
+        glassEdgeTop = s.outlineVariant,
+        glassEdgeLow = s.outlineVariant,
+        prism = 0f,
     )
 }
 
-// ------------------------------------------------------------------ the Prism stage
+// ------------------------------------------------------------------ the stage
 
 /**
- * The Prism stage (the NIA gradient background, deepened): a full-bleed aurora —
- * a primary glow falling from the top rim, a violet glow low on the leading edge,
- * a cyan glow low on the trailing edge, over the deepening base. One draw pass,
- * deterministic, no state; [boost] raises the glow when a pane refracts it.
+ * The FX 8.1 stage: one flat, standard surface — solid ground, no aurora, no
+ * glows, no gradient. Calm black; the panes sit on it as solid blocks.
  */
 internal fun DrawScope.drawPrism(sx: SxColors, size: Size, boost: Float = 1f) {
-    val w = size.width
-    val h = size.height
-    val reach = max(w, h)
     drawRect(sx.bgTop)
-    val p = sx.prism * boost
-    if (p <= 0.01f) return
-    fun glow(c: Color, alpha: Float, cx: Float, cy: Float, radius: Float) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(0f to c.copy(alpha = alpha * p), 1f to c.copy(alpha = 0f)),
-                center = Offset(cx, cy),
-                radius = radius,
-            ),
-            radius = radius,
-            center = Offset(cx, cy),
-        )
-    }
-    // The primary falls from the top rim, slightly leading of center.
-    glow(sx.accent, if (sx.light) 0.34f else 0.26f, w * 0.42f, -h * 0.16f, reach * 0.78f)
-    // Violet pools low on the leading side.
-    glow(sx.tertiary, if (sx.light) 0.22f else 0.15f, w * 0.08f, h * 1.05f, reach * 0.55f)
-    // Cyan glimmers low on the trailing side.
-    glow(sx.accent2, if (sx.light) 0.17f else 0.12f, w * 0.95f, h * 1.02f, reach * 0.48f)
-    // The base deepens toward the feet — the NIA top-to-bottom gradient.
-    drawRect(
-        Brush.verticalGradient(
-            0f to sx.bgTop.copy(alpha = 0f),
-            1f to sx.bgBottom.copy(alpha = 0.9f * if (sx.light) 0.7f else 1f),
-            startY = 0f,
-            endY = h,
-        )
-    )
 }
 
-/** The stage behind a whole page: the Prism aurora, edge to edge. */
+/** The stage behind a whole page: the flat standard ground, edge to edge. */
 fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawBehind { drawPrism(sx, size) }
 
 /**
- * A frosted pane (the ZedSecure material, dependency-free): a copy of the Prism
- * aurora drawn inside the pane and blurred by a real RenderEffect on S+, a
- * translucent tint over it, and a specular hairline rim that brightens on top.
- * Below S (or when the skin is OLED-quiet) the pane falls back to tint + rim only.
+ * A standard pane (the ZedSecure Bento block, dependency-free): a solid opaque
+ * surface fill with a 1dp hairline outline — no blur, no translucency, no glow.
+ * Every screen in the app sits on this one material.
  */
 @Composable
 fun FxGlass(
@@ -486,33 +438,11 @@ fun FxGlass(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val sx = LocalSx.current
-    val fill = tint ?: if (raised) sx.glassTintHigh else sx.glassTint
-    Box(modifier.clip(shape)) {
-        if (sx.canFrost()) {
-            // The pane refracts the aurora behind it: a copy, blurred on its own layer.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .graphicsLayer { renderEffect = BlurEffect(blur.toPx(), blur.toPx(), TileMode.Clamp) }
-                    .drawBehind { drawPrism(sx, size, boost = 1.3f) }
-            )
-        }
-        Box(
-            Modifier
-                .matchParentSize()
-                .drawBehind {
-                    drawRect(fill)
-                    val rim = 1.dp.toPx()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            listOf(sx.glassEdgeTop, sx.glassEdgeLow),
-                            startY = 0f,
-                            endY = size.height,
-                        ),
-                        style = Stroke(width = rim),
-                    )
-                }
-        )
+    val fill = tint ?: if (raised) sx.glassFillHigh else sx.glassFill
+    Box(modifier.clip(shape).drawBehind {
+        drawRect(fill)
+        drawRect(color = sx.hairline, style = Stroke(width = 1.dp.toPx()))
+    }) {
         content()
     }
 }
@@ -550,20 +480,18 @@ fun SText(
 }
 
 /**
- * The flat glass pane (the legacy card modifier, now part of the material):
- * a frosted fill plus the specular rim, no layer blur — for rows and dense groups.
+ * The standard pane (every card, row and pill in the app): a solid opaque fill
+ * from the neutral surface ladder, with a 1dp hairline outline. The highlight
+ * variant tints the fill toward the accent for selected/active states.
  */
 fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(16.dp), highlight: Boolean = false): Modifier {
-    val fill = if (highlight) lerp(sx.glassTint, sx.accent, if (sx.light) 0.22f else 0.30f) else sx.glassTint
-    val rimTop = if (highlight) lerp(sx.glassEdgeTop, sx.accent, 0.40f) else sx.glassEdgeTop
+    val fill = if (highlight) lerp(sx.glassFill, sx.accent, if (sx.light) 0.14f else 0.18f) else sx.glassFill
+    val edge = if (highlight) lerp(sx.hairline, sx.accent, 0.40f) else sx.hairline
     return this
         .clip(shape)
         .drawBehind {
             drawRect(fill)
-            drawRect(
-                brush = Brush.verticalGradient(listOf(rimTop, sx.glassEdgeLow), startY = 0f, endY = size.height),
-                style = Stroke(width = 1.dp.toPx()),
-            )
+            drawRect(color = edge, style = Stroke(width = 1.dp.toPx()))
         }
 }
 

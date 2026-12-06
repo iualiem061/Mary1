@@ -97,9 +97,9 @@ private val DESTINATIONS = listOf(
 )
 
 /**
- * The FX Prism app shell: the aurora stage with floating frosted-glass dock (the
- * ZedSecure tab-bar posture), the five zones as content, and the full-screen pages
- * (engine settings, tools, support) pushed over it on a back stack with spring motion.
+ * The FX 8.1 app shell: the flat standard ground with the solid dock (the ZedSecure
+ * tab-bar posture), the five zones as content, and the full-screen pages (engine
+ * settings, tools, support) pushed over it on a back stack with spring motion.
  * Edge-to-edge: the shell colors the system bars itself.
  */
 @Composable
@@ -183,7 +183,7 @@ internal fun SimorghShell(
             },
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                // The Prism stage: the aurora behind every zone, under the status bar,
+                // The flat standard ground behind every zone, under the status bar,
                 // continuing into the dock's own strip.
                 Box(Modifier.fillMaxSize().sxBackdrop(sx))
                 Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
@@ -259,10 +259,10 @@ internal fun SimorghShell(
 }
 
 /**
- * The floating glass dock: a single frosted pane (real blur on S+) held clear of the
- * screen edges, five destinations inside it, the active one under a tinted capsule
- * with its glyph lifted. Persian labels sit under the glyphs — the dock reads first
- * as a pane, second as five instruments.
+ * The dock: a single solid pane (the ZedSecure tab bar posture) held clear of the
+ * screen edges, five destinations inside it, the active one under a green-tinted
+ * capsule with its glyph lifted. Persian labels sit under the glyphs — the dock
+ * reads first as a bar, second as five instruments.
  */
 @Composable
 private fun FxGlassDock(selected: Int, onSelect: (Int) -> Unit) {
