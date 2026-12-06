@@ -4,23 +4,23 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -29,18 +29,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,117 +46,66 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.uacspoofer.mobile.core.ConnectionState
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
 
-/** Hero palette per theme and state: Liquid Glass rings tinted by the connection state. */
-private data class HeroColors(val band: Color, val outer: Color, val middle: Color, val inner: Color)
-
-private fun heroColors(sx: SxColors, state: ConnectionState): HeroColors = when {
-    state == ConnectionState.CONNECTED -> HeroColors(Color.Transparent, sx.accent.copy(alpha = 0.08f), sx.accent.copy(alpha = 0.14f), sx.accent.copy(alpha = 0.20f))
-    state == ConnectionState.CONNECTING -> HeroColors(Color.Transparent, Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.13f))
-    state == ConnectionState.ERROR -> HeroColors(Color.Transparent, sx.bad.copy(alpha = 0.07f), sx.bad.copy(alpha = 0.11f), sx.bad.copy(alpha = 0.15f))
-    else -> HeroColors(Color.Transparent, Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.10f))
-}
-
-/**
- * The hero: translucent glass rings over a soft accent glow; the glow breathes only while
- * connecting (full animation only), and everything is read in the draw phase from cached
- * geometry. Connected turns the glass accent-blue; errors tint it warm.
+/*
+ * FX AURORA — the Portal: the level-6 hero instrument.
+ *
+ * A perspective ring tunnel drawn in one Canvas: nine squashed ellipses receding into
+ * depth around a plasma core. Idle, the rings sit as faint hairlines. Connecting, the
+ * rings energize in sequence from the rim inward while particles spiral through the
+ * tunnel. Connected, the core burns as layered plasma with a slow rotating shimmer and
+ * the particles stream inward continuously — the tunnel "carries data".
+ *
+ * The whole dial is the connect control: one press, spring-scaled, with haptics.
  */
-@Composable
-fun HeroArcs(state: ConnectionState, modifier: Modifier = Modifier) {
-    val sx = LocalSx.current
-    val c = heroColors(sx, state)
-    val hero = sx.hero
-    val outer = c.outer
-    val middle = c.middle
-    val inner = c.inner
-    val glowColor = when (state) {
-        ConnectionState.CONNECTED -> sx.accent
-        ConnectionState.ERROR -> sx.bad
-        else -> sx.accent
-    }
-    val glowAlpha = when (state) {
-        ConnectionState.CONNECTED -> 0.20f
-        ConnectionState.CONNECTING -> 0.12f
-        ConnectionState.ERROR -> 0.12f
-        else -> 0.06f
-    }
-    val ripple: State<Float> = if (state == ConnectionState.CONNECTING && sx.anim == AnimLevel.FULL) {
-        rememberInfiniteTransition(label = "hero-ripple")
-            .animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart), label = "r")
-    } else {
-        remember { mutableStateOf(-1f) }
-    }
-    val rippleColor = if (sx.light) Color.White else sx.accent
-    Box(
-        // The arcs are circles centred below the hero; clip them to the hero only. The power
-        // button is NOT a child of this layer, so it is never cut.
-        modifier.clipToBounds().drawWithCache {
-            val w = size.width
-            val center = Offset(w / 2f, size.height * 1.109f)
-            val r1 = w * 0.80f
-            val r2 = w * 0.583f
-            val r3 = w * 0.39f
-            val thin = 2.dp.toPx()
-            onDrawBehind {
-                when (hero) {
-                    HeroStyle.ARCS -> {
-                        // Liquid glow behind the glass rings.
-                        drawCircle(Brush.radialGradient(listOf(glowColor.copy(alpha = glowAlpha), Color.Transparent), center = center, radius = r1 * 1.25f))
-                        drawCircle(outer, r1, center)
-                        drawCircle(middle, r2, center)
-                        drawCircle(inner, r3, center)
-                    }
-                    HeroStyle.SOLID -> drawRect(middle)
-                    HeroStyle.MINIMAL -> {
-                        drawCircle(inner, r1, center, style = Stroke(thin))
-                        drawCircle(inner, r2, center, style = Stroke(thin))
-                        drawCircle(inner, r3, center, style = Stroke(thin))
-                    }
-                }
-                val p = ripple.value
-                if (p >= 0f) {
-                    drawCircle(rippleColor.copy(alpha = 0.28f * (1f - p)), r3 + (r1 - r3) * p, center, style = Stroke(width = 10.dp.toPx() * (1f - p) + 1f))
-                }
-            }
-        },
-    )
-}
 
-/**
- * Big white (dark: slate) disc with the power glyph, overlapping the hero's lower edge.
- * Connecting shows a spinner arc around the disc (static arc with animations off).
- * Haptics: a tick on tap, a confirm when the tunnel comes up, a reject on failure.
- */
+/** Perspective tilt of the ring ellipses (ry = tilt * rx). */
+private const val TILT = 0.76f
+private const val RINGS = 9
+private const val CORE_F = 0.34f
+/** Golden angle spread: particles fall evenly around the rings without clumping. */
+private const val GOLDEN = 2.3999632f
+
 @Composable
-fun PowerButton(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun Portal(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val sx = LocalSx.current
     val view = LocalView.current
-    val busy = state == ConnectionState.CONNECTING || state == ConnectionState.DISCONNECTING
-    val iconTarget = when (state) {
-        ConnectionState.CONNECTED -> sx.accent
-        ConnectionState.ERROR -> sx.bad
-        ConnectionState.CONNECTING, ConnectionState.DISCONNECTING -> sx.textDim
-        ConnectionState.DISCONNECTED -> if (sx.light) Color(0xFF9AA19F) else Color(0xFFC3CCCF)
-    }
-    val iconColor = iconTarget // instant: the icon must match the state the moment it changes
+    val anim = sx.anim != AnimLevel.OFF
+    val live = sx.anim == AnimLevel.FULL
     StateHaptics(state, view)
-    val style = sx.button
-    val connected = state == ConnectionState.CONNECTED
-    // SOFT: Liquid Glass disc with a lit top edge. FILLED: accent gradient once connected.
-    // RING: hollow glass with a state-coloured ring. PLAIN: flat glass, no shadow.
-    val disc = when {
-        style == ButtonStyle.RING -> Color.Transparent
-        else -> if (sx.light) Color.White else sx.glassFillHigh
+
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.955f else 1f, animationSpec = FxMotion.fast(anim), label = "portal-press")
+
+    // One shared clock for the tunnel's motion: particles chase it around the rings.
+    val phase: State<Float> = when {
+        live && state == ConnectionState.CONNECTED ->
+            rememberInfiniteTransition(label = "portal-flow").animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "flow")
+        live && state == ConnectionState.CONNECTING ->
+            rememberInfiniteTransition(label = "portal-suck").animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "suck")
+        else -> remember { mutableStateOf(0.66f) }
     }
-    val glyph = if (style == ButtonStyle.FILLED && connected) sx.onAccent else iconColor
-    val ring = diameter + 14.dp
-    val source = remember { MutableInteractionSource() }
-    // The whole circle (disc + spinner ring) is the touch target and carries the semantics.
+    // Ring energize sweep while connecting (outer -> inner, restarting).
+    val energize: State<Float> = if (live && state == ConnectionState.CONNECTING) {
+        rememberInfiniteTransition(label = "portal-energize").animateFloat(0f, 1f, infiniteRepeatable(tween(1700, easing = LinearEasing)), label = "energize")
+    } else {
+        remember { mutableStateOf(1f) }
+    }
+    // The plasma shimmer, a slow rotation only while connected.
+    val shimmer: State<Float> = if (live && state == ConnectionState.CONNECTED) {
+        rememberInfiniteTransition(label = "portal-shimmer").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "shimmer")
+    } else {
+        remember { mutableStateOf(-90f) }
+    }
+
     Box(
         modifier
-            .size(ring)
-            .clip(CircleShape)
+            .size(diameter)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .semantics {
                 role = Role.Button
                 contentDescription = when (state) {
@@ -176,41 +121,157 @@ fun PowerButton(state: ConnectionState, diameter: Dp, onClick: () -> Unit, modif
                     else -> "محافظت نشده"
                 }
             }
-            .clickable(interactionSource = source, indication = null) {
+            .clickable(interactionSource = interaction, indication = ripple(bounded = true)) {
                 tick(view, HapticFeedbackConstants.VIRTUAL_KEY)
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (busy) BusyRing(ring, if (state == ConnectionState.DISCONNECTING) sx.warn else sx.accent, sx.anim)
-        val elevation = when {
-            style == ButtonStyle.PLAIN || style == ButtonStyle.RING -> 0.dp
-            style == ButtonStyle.FILLED && connected -> 14.dp
-            else -> 8.dp
+        Canvas(Modifier.fillMaxSize()) {
+            drawPortal(state, sx, phase.value, energize.value, shimmer.value)
         }
-        val filledGlow = style == ButtonStyle.FILLED && connected
-        Box(
-            Modifier
-                .size(diameter)
-                .shadow(
-                    elevation, CircleShape, clip = true,
-                    ambientColor = if (filledGlow) sx.accent.copy(alpha = 0.38f) else Color(0x42000000),
-                    spotColor = if (filledGlow) sx.accent.copy(alpha = 0.48f) else Color(0x59000000),
-                )
-                .then(
-                    if (filledGlow) Modifier.background(Brush.verticalGradient(listOf(sx.accent, lerp(sx.accent, Color.Black, 0.20f))))
-                    else Modifier.background(disc)
-                )
-                .then(
-                    if (style == ButtonStyle.RING) Modifier.border(3.dp, iconColor, CircleShape)
-                    else Modifier.border(1.dp, Brush.verticalGradient(listOf(sx.specular, sx.hairline)), CircleShape)
-                )
-                .indication(source, androidx.compose.material3.ripple(bounded = true)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.PowerSettingsNew, null, tint = glyph, modifier = Modifier.size(diameter * 0.46f))
+        val glyphTint = when (state) {
+            ConnectionState.CONNECTED -> sx.onAccent
+            ConnectionState.CONNECTING -> sx.accent
+            ConnectionState.DISCONNECTING -> sx.warn
+            ConnectionState.ERROR -> sx.bad
+            else -> sx.text
+        }
+        Icon(
+            if (state == ConnectionState.CONNECTED) Icons.Outlined.Lock else Icons.Rounded.PowerSettingsNew,
+            if (state == ConnectionState.CONNECTED) "قطع اتصال" else "برقراری اتصال",
+            tint = glyphTint,
+            modifier = Modifier.size(diameter * 0.105f),
+        )
+    }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPortal(
+    state: ConnectionState,
+    sx: SxColors,
+    phase: Float,
+    energize: Float,
+    shimmer: Float,
+) {
+    val c = center
+    val R = size.minDimension / 2f
+    val coreR = R * CORE_F
+    val dim = if (sx.light) 0.55f else 1f
+
+    // 1) Ambient glow behind the whole dial, tinted by state.
+    val glowColor = when (state) {
+        ConnectionState.CONNECTED -> sx.accent
+        ConnectionState.ERROR -> sx.bad
+        ConnectionState.DISCONNECTING -> sx.warn
+        else -> sx.accent
+    }
+    val glowA = when (state) {
+        ConnectionState.CONNECTED -> 0.24f
+        ConnectionState.CONNECTING -> 0.13f
+        ConnectionState.ERROR -> 0.12f
+        else -> 0.07f
+    } * dim
+    drawCircle(Brush.radialGradient(listOf(glowColor.copy(alpha = glowA), Color.Transparent), center = c, radius = R * 1.18f), radius = R * 1.18f, center = c)
+
+    // 2) The ring tunnel: nine ellipses, radius perspective-crowded toward the core.
+    val hair = sx.hairline
+    for (i in 0 until RINGS) {
+        val t = i / (RINGS - 1f)                                  // 0 = outer rim, 1 = core edge
+        val r = coreR + (R - coreR) * (1f - t).pow(1.7f)
+        val ringLit = state == ConnectionState.CONNECTING && energize * RINGS >= (i + 1)
+        val base = when (state) {
+            ConnectionState.CONNECTED -> lerp(hair, sx.accent, 0.35f + 0.45f * (1f - t))
+            ConnectionState.CONNECTING -> if (ringLit) sx.accent else lerp(hair, sx.accent, 0.18f)
+            ConnectionState.DISCONNECTING -> lerp(hair, sx.warn, 0.3f)
+            ConnectionState.ERROR -> lerp(hair, sx.bad, 0.25f)
+            else -> lerp(hair, sx.accent, 0.14f)
+        }
+        val alpha = when {
+            state == ConnectionState.CONNECTED -> 0.42f + 0.48f * (1f - t)
+            ringLit -> 0.85f
+            state == ConnectionState.CONNECTING -> 0.30f + 0.30f * (1f - t)
+            else -> 0.20f + 0.26f * (1f - t)
+        } * dim
+        val w = (0.85f + 0.5f * (1f - t)) * 1f
+        // Glow underlay for lit rings (connected/energized), then the crisp stroke.
+        if (state == ConnectionState.CONNECTED || ringLit) {
+            drawOval(
+                color = sx.accent.copy(alpha = 0.10f * dim),
+                topLeft = Offset(c.x - r, c.y - r * TILT),
+                size = Size(r * 2f, r * 2f * TILT),
+                style = Stroke(4.dp.toPx()),
+            )
+        }
+        drawOval(
+            color = base.copy(alpha = alpha.coerceIn(0f, 1f)),
+            topLeft = Offset(c.x - r, c.y - r * TILT),
+            size = Size(r * 2f, r * 2f * TILT),
+            style = Stroke(w.dp.toPx()),
+        )
+    }
+
+    // 3) Particles streaming inward through the tunnel (live states only).
+    if (state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING) {
+        val count = if (state == ConnectionState.CONNECTED) 30 else 22
+        val tint = if (state == ConnectionState.CONNECTED) sx.accent else sx.accent
+        for (j in 0 until count) {
+            val speed = 0.85f + 0.4f * (j * 0.377f % 1f)
+            val u = (phase * speed + (j * 0.618f % 1f)) % 1f          // 0 = rim, 1 = core
+            val rr = lerp(R * 1.0f, coreR * 1.12f, u * u)
+            val ang = j * GOLDEN + (if (state == ConnectionState.CONNECTED) phase * 1.6f else phase * 2.4f)
+            val x = c.x + rr * cos(ang)
+            val y = c.y + rr * sin(ang) * TILT
+            val a = sin(Math.PI.toFloat() * u).pow(1.4f) * (if (state == ConnectionState.CONNECTED) 0.55f else 0.7f) * dim
+            drawCircle(lerp(tint, sx.accent2, u).copy(alpha = a.coerceIn(0f, 1f)), radius = (1.1f + 1.5f * u).dp.toPx(), center = Offset(x, y))
         }
     }
+
+    // 4) The core.
+    when (state) {
+        ConnectionState.CONNECTED -> {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(lerp(sx.accent, Color.White, 0.55f), sx.accent.copy(alpha = 0.88f), sx.accent.copy(alpha = 0.16f), Color.Transparent),
+                    center = c, radius = coreR * 1.28f,
+                ), radius = coreR * 1.28f, center = c,
+            )
+            drawCircle(sx.accent.copy(alpha = 0.85f), radius = coreR, center = c, style = Stroke(1.5.dp.toPx()))
+            // Slow shimmer arc riding the plasma rim.
+            rotate(shimmer, pivot = c) {
+                drawArc(
+                    color = lerp(sx.accent, Color.White, 0.5f).copy(alpha = 0.5f),
+                    startAngle = -18f, sweepAngle = 54f, useCenter = false,
+                    topLeft = Offset(c.x - coreR * 1.13f, c.y - coreR * 1.13f),
+                    size = Size(coreR * 2.26f, coreR * 2.26f),
+                    style = Stroke(2.dp.toPx()),
+                )
+            }
+        }
+        ConnectionState.CONNECTING -> {
+            val pulse = 0.5f + 0.5f * sin(Math.PI.toFloat() * 2f * phase)
+            drawCircle(sx.accent.copy(alpha = (0.16f + 0.12f * pulse) * dim), radius = coreR * (0.92f + 0.05f * pulse), center = c)
+            drawCircle(sx.accent.copy(alpha = 0.6f), radius = coreR, center = c, style = Stroke(1.dp.toPx()))
+        }
+        ConnectionState.DISCONNECTING -> {
+            drawCircle(sx.warn.copy(alpha = 0.20f * dim), radius = coreR, center = c)
+            drawCircle(sx.warn.copy(alpha = 0.6f), radius = coreR, center = c, style = Stroke(1.dp.toPx()))
+        }
+        ConnectionState.ERROR -> {
+            drawCircle(sx.bad.copy(alpha = 0.16f * dim), radius = coreR, center = c)
+            drawCircle(sx.bad.copy(alpha = 0.6f), radius = coreR, center = c, style = Stroke(1.dp.toPx()))
+        }
+        else -> {
+            drawCircle(Brush.radialGradient(listOf(sx.accent.copy(alpha = 0.08f * dim), Color.Transparent), center = c, radius = coreR), radius = coreR, center = c)
+            drawCircle(sx.surface.copy(alpha = 0.6f), radius = coreR * 0.98f, center = c)
+            drawCircle(hair, radius = coreR, center = c, style = Stroke(1.dp.toPx()))
+        }
+    }
+
+    // 5) Soft scrim where the overlapping status headline sits: keeps the big type
+    // readable as it crosses the tunnel's lower rings.
+    val scrimC = Offset(c.x, c.y + R * 0.68f)
+    val scrimCol = if (sx.light) lerp(sx.bgTop, Color.White, 0.45f) else sx.bgBottom
+    drawCircle(Brush.radialGradient(listOf(scrimCol.copy(alpha = 0.60f), Color.Transparent), center = scrimC, radius = R * 0.62f), radius = R * 0.62f, center = scrimC)
 }
 
 @Composable
@@ -231,25 +292,4 @@ private fun StateHaptics(state: ConnectionState, view: View) {
 
 private fun tick(view: View, constant: Int) {
     runCatching { view.performHapticFeedback(constant) }
-}
-
-@Composable
-private fun BusyRing(size: Dp, color: Color, anim: AnimLevel) {
-    // OFF: a still, clearly partial ring. Otherwise one rotating layer (no recomposition).
-    val rotation: State<Float> = if (anim == AnimLevel.OFF) {
-        remember { mutableStateOf(0f) }
-    } else {
-        rememberInfiniteTransition(label = "power-busy").animateFloat(
-            0f, 360f, infiniteRepeatable(tween(if (anim == AnimLevel.REDUCED) 2200 else 1200, easing = LinearEasing)), label = "spin",
-        )
-    }
-    Canvas(Modifier.size(size).graphicsLayer { rotationZ = rotation.value }) {
-        val stroke = 3.dp.toPx()
-        drawArc(
-            color = color,
-            startAngle = -90f, sweepAngle = 110f, useCenter = false,
-            topLeft = Offset(stroke / 2, stroke / 2), size = Size(this.size.width - stroke, this.size.height - stroke),
-            style = Stroke(stroke, cap = StrokeCap.Round),
-        )
-    }
 }

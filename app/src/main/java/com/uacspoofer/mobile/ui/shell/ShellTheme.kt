@@ -62,24 +62,32 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uacspoofer.mobile.R
 import com.uacspoofer.mobile.simorgh.PowerMode
 import com.uacspoofer.mobile.ui.CountryFlagResources
+import kotlin.math.cos
+import kotlin.math.sin
 
 /*
- * FX VISTA — the third and complete visual reboot of FX VPN.
+ * FX AURORA — level six: the app as a living instrument.
  *
- * Design language (nothing is carried over from the previous looks):
- *  - a deep-space stage: near-black wash with two soft nebula glows and nothing else;
- *  - NO CARDS on the main tabs: content sits directly on the stage, separated by hairlines;
- *  - giant quiet typography (Medium, 30-40sp) for headlines, micro letter-spaced labels
- *    for section heads, monospace-styled digits for instruments;
- *  - canvas-drawn instruments (the Halo dial, gauges, meters) instead of tile cards;
- *  - one flat command rail at the bottom edge: hairline top edge, hairline slot dividers,
- *    accent underline on the active slot — no floating pill dock.
+ * Design language (the fourth complete visual reboot, nothing carried over):
+ *  - the Aurora stage: a deep wash with three drifting nebula blooms, a deterministic
+ *    starfield and an edge vignette (dark), soft daylight blooms on the light skin —
+ *    the atmosphere IS the surface, no card ever floats in a void;
+ *  - the home Portal: a perspective ring tunnel around a plasma core, particles
+ *    streaming inward while live — the tunnel carries data;
+ *  - giant editorial typography (40sp Medium) overlapping the instrument, scrimmed
+ *    for contrast; micro letter-spaced captions for labels and section heads;
+ *  - the command rail: flat strip, hairline rules, a bright comet bar sliding between
+ *    slots on a spring, a soft halo behind the active glyph.
  */
 
 val Vazir = FontFamily(
@@ -365,20 +373,79 @@ fun Modifier.sxCard(sx: SxColors, shape: Shape = RoundedCornerShape(sx.radius), 
         .clip(shape)
 }
 
+// ------------------------------------------------------------------ the Aurora stage
+
+private class Star(val fx: Float, val fy: Float, val r: Float, val a: Float, val beacon: Boolean)
+
 /**
- * The Vista stage: a deep vertical wash with two soft nebula glows (accent upper-start,
- * cyan lower-end). Static by design — the calm backdrop every zone floats on.
+ * The deterministic starfield: fixed star positions as fractions of the canvas so a
+ * resize never scatters them, and every Robolectric shot renders the same sky.
  */
+private val STARS: List<Star> = kotlin.random.Random(20261206).let { rnd ->
+    List(64) { i ->
+        val beacon = i % 9 == 0
+        Star(
+            rnd.nextFloat(), rnd.nextFloat(),
+            if (beacon) 1.5f + rnd.nextFloat() * 0.8f else 0.7f + rnd.nextFloat() * 0.7f,
+            if (beacon) 0.20f + rnd.nextFloat() * 0.12f else 0.04f + rnd.nextFloat() * 0.10f,
+            beacon,
+        )
+    }
+}
+
+/**
+ * The Aurora stage, the surface every screen sits on: a deep vertical wash, three
+ * nebula blooms (accent, cyan, violet) whose centers ride slow lissajous curves when
+ * drifting, a starfield and an edge vignette on the dark skins, two soft daylight
+ * blooms on the light skin. [drift] is 0 for the static composition (every page) or
+ * the live phase (home, full animation only).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStaticStage(sx: SxColors, drift: Float) {
+    val w = size.width
+    val h = size.height
+    if (w <= 0f || h <= 0f) return
+    drawRect(Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom)))
+    val dark = !sx.light
+    val dim = if (dark) 1f else 0.6f
+    val a1 = sx.accent.copy(alpha = (if (dark) 0.10f else 0.055f) * dim)
+    val a2 = sx.accent2.copy(alpha = (if (dark) 0.085f else 0.045f) * dim)
+    val a3 = sx.tertiary.copy(alpha = (if (dark) 0.065f else 0.035f) * dim)
+    val cx1 = w * (0.80f + 0.13f * sin(6.28318f * drift))
+    val cy1 = h * (0.13f + 0.05f * cos(6.28318f * (drift + 0.33f)))
+    val cx2 = w * (0.15f + 0.10f * sin(6.28318f * (drift + 0.45f)))
+    val cy2 = h * (0.80f + 0.10f * cos(6.28318f * (drift + 0.12f)))
+    val cx3 = w * (0.86f + 0.08f * sin(6.28318f * (drift + 0.8f)))
+    val cy3 = h * (0.55f + 0.15f * cos(6.28318f * (drift + 0.55f)))
+    drawRect(Brush.radialGradient(listOf(a1, Color.Transparent), center = Offset(cx1, cy1), radius = w * 0.78f))
+    drawRect(Brush.radialGradient(listOf(a2, Color.Transparent), center = Offset(cx2, cy2), radius = w * 0.72f))
+    drawRect(Brush.radialGradient(listOf(a3, Color.Transparent), center = Offset(cx3, cy3), radius = w * 0.62f))
+    if (dark) {
+        STARS.forEach { s ->
+            val r = s.r.dp.toPx() * 0.5f
+            drawCircle(Color.White.copy(alpha = s.a), radius = r, center = Offset(w * s.fx, h * s.fy))
+        }
+        drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.32f)), center = Offset(w / 2f, h / 2f), radius = maxOf(w, h) * 0.90f))
+    }
+}
+
+/** The Aurora stage, static — the backdrop every non-home page floats on. */
 fun Modifier.sxBackdrop(sx: SxColors): Modifier = this.drawWithCache {
-    val wash = Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom))
-    val glow = sx.accent.copy(alpha = if (sx.light) 0.05f else 0.09f)
-    val glow2 = sx.accent2.copy(alpha = if (sx.light) 0.04f else 0.07f)
-    val g1 = Brush.radialGradient(listOf(glow, Color.Transparent), center = Offset(size.width * 0.82f, size.height * 0.16f), radius = size.width * 0.9f)
-    val g2 = Brush.radialGradient(listOf(glow2, Color.Transparent), center = Offset(size.width * 0.12f, size.height * 0.86f), radius = size.width * 0.8f)
-    onDrawBehind {
-        drawRect(wash)
-        drawRect(g1)
-        drawRect(g2)
+    onDrawBehind { drawStaticStage(sx, 0f) }
+}
+
+/**
+ * The home's living stage: the same Aurora composition with the nebulae drifting on
+ * 26-second lissajous curves. Full animation and dark skin only; every other budget
+ * or the light skin falls back to the static stage. The phase is read in the draw
+ * phase only — the drift invalidates the draw, never the composition.
+ */
+@Composable
+fun Modifier.auroraDrift(sx: SxColors): Modifier {
+    if (sx.light || sx.anim != AnimLevel.FULL) return this.sxBackdrop(sx)
+    val t = rememberInfiniteTransition(label = "aurora-drift")
+    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(26000, easing = androidx.compose.animation.core.LinearEasing)), label = "aurora-phase")
+    return this.drawWithCache {
+        onDrawBehind { drawStaticStage(sx, p) }
     }
 }
 

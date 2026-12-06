@@ -1,18 +1,8 @@
 package com.uacspoofer.mobile.ui.shell
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,42 +13,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -74,21 +58,19 @@ import com.uacspoofer.mobile.simorgh.CurrentLocation
 import com.uacspoofer.mobile.simorgh.ExitIpChecker
 import com.uacspoofer.mobile.simorgh.LocationState
 import com.uacspoofer.mobile.simorgh.RecentLocation
-import com.uacspoofer.mobile.simorgh.RecentLocations
 import com.uacspoofer.mobile.simorgh.SmartLocation
 import com.uacspoofer.mobile.simorgh.countryName
 import com.uacspoofer.mobile.simorgh.engineDisplayName
-import com.uacspoofer.mobile.simorgh.servers.FastestRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /*
- * FX VISTA HOME — a fixed instrument panel, not a scrolling feed.
+ * FX AURORA HOME — the level-6 mission deck.
  *
- * The whole screen is one composition: brand row, the Halo (a canvas dial that IS the
- * connect control), a quiet-giant status headline, the location target line and a live
- * ticker. No cards, no tiles, no list — the screen IS the instrument.
+ * The screen is one composition over a drifting aurora stage: the brand row, the Portal
+ * (a perspective ring tunnel that IS the connect control) with the giant status word
+ * overlapping its lower rings, the frosted flight strip (the selected location) and the
+ * three-cell telemetry read-out. No cards, no feed — the atmosphere is the surface.
  */
 
 @Composable
@@ -101,32 +83,50 @@ fun HomeTab(
     contentPadding: PaddingValues,
     topInset: Dp = 0.dp,
 ) {
-    val context = LocalContext.current
+    val sx = LocalSx.current
     val location by LocationState.current.collectAsStateWithLifecycle()
 
     Column(
-        Modifier.fillMaxSize().padding(contentPadding),
+        Modifier.fillMaxSize().auroraDrift(sx).padding(contentPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HomeHeader(state)
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            HaloStage(state = state, onPrimary = onPrimary)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // The tunnel sizes to the room the stage actually has.
+                val d = minOf(maxWidth * 0.86f, maxHeight * 0.66f).coerceIn(236.dp, 348.dp)
+                val density = LocalDensity.current
+                Box(Modifier.align(Alignment.Center).size(d)) {
+                    Portal(state = state, diameter = d, onClick = onPrimary)
+                    // The giant status word sits ON the tunnel's lower rings —
+                    // editorial depth: type over instrument, scrimmed for contrast.
+                    Column(
+                        Modifier
+                            .align(Alignment.Center)
+                            .offset { IntOffset(0, (with(density) { d.toPx() } * 0.335f).roundToInt()) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        StatusHeadline(state)
+                    }
+                }
+            }
         }
-        TargetLine(state, location, onOpenLocations)
-        Ticker(state, location, onOpenEngines)
+        FlightStrip(state, location, onOpenLocations)
+        Spacer(Modifier.height(12.dp))
+        TelemetryRow(state, location, onOpenEngines)
     }
 }
 
 // ---------------------------------------------------------------- header
 
-/** Minimal instrument header: brand, wordmark, the signal LED, the skin toggle. */
+/** Cockpit brand row: wordmark, the signal LED, the skin toggle. */
 @Composable
 private fun HomeHeader(state: ConnectionState) {
     val sx = LocalSx.current
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.Image(
-            painterResource(R.drawable.brand_logo), null,
+            androidx.compose.ui.res.painterResource(R.drawable.brand_logo), null,
             Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
         )
         Spacer(Modifier.width(10.dp))
@@ -144,7 +144,7 @@ private fun HomeHeader(state: ConnectionState) {
     }
 }
 
-/** The signal lamp: a coloured dot in a hairline ring — state without a coloured pill. */
+/** The signal lamp: a coloured dot in a hairline ring with a micro-caps caption. */
 @Composable
 private fun SignalLed(state: ConnectionState) {
     val sx = LocalSx.current
@@ -164,141 +164,31 @@ private fun SignalLed(state: ConnectionState) {
     }
 }
 
-// ---------------------------------------------------------------- halo
+// ---------------------------------------------------------------- status word
 
-/**
- * THE hero: the Halo — a canvas instrument that is itself the connect control.
- * Tick bezel + rotating sweep + glowing core; press the whole dial to act.
- */
+/** The giant status word: 40sp Medium over the tunnel — the screen's voice. */
 @Composable
-private fun HaloStage(state: ConnectionState, onPrimary: () -> Unit) {
-    val sx = LocalSx.current
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The dial sizes to whatever room the middle band actually has.
-        val d = minOf(maxWidth * 0.70f, maxHeight * 0.56f).coerceIn(190.dp, 292.dp)
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            HaloDial(state, d, onPrimary)
-            Spacer(Modifier.height(22.dp))
-            StatusWord(state)
-        }
-    }
-}
-
-@Composable
-private fun HaloDial(state: ConnectionState, diameter: Dp, onPrimary: () -> Unit) {
-    val sx = LocalSx.current
-    val anim = sx.anim != AnimLevel.OFF
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.965f else 1f, animationSpec = FxSprings.fast(anim), label = "halo-press")
-
-    val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
-    val sweep: Float
-    if (anim && state == ConnectionState.CONNECTING) {
-        val t = rememberInfiniteTransition(label = "sweep")
-        sweep = t.animateFloat(0f, 360f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "sweep-a").value
-    } else if (anim && state == ConnectionState.CONNECTED) {
-        val t = rememberInfiniteTransition(label = "orbit")
-        sweep = t.animateFloat(0f, 360f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "orbit-a").value
-    } else {
-        sweep = -90f
-    }
-
-    val core = when (state) {
-        ConnectionState.CONNECTED -> lerp(sx.accent, Color.White, 0.08f)
-        ConnectionState.CONNECTING -> sx.accent.copy(alpha = 0.30f)
-        ConnectionState.DISCONNECTING -> sx.warn.copy(alpha = 0.25f)
-        else -> Color.Transparent
-    }
-    val iconTint = when (state) {
-        ConnectionState.CONNECTED -> sx.onAccent
-        ConnectionState.CONNECTING -> sx.accent
-        ConnectionState.DISCONNECTING -> sx.warn
-        ConnectionState.ERROR -> sx.bad
-        else -> sx.textDim
-    }
-
-    Box(
-        Modifier
-            .size(diameter)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onPrimary),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val c = center
-            val R = size.minDimension / 2f
-            // 1. outer hairline ring
-            drawCircle(sx.hairline.copy(alpha = 0.9f), radius = R - 1.dp.toPx(), style = Stroke(1.dp.toPx()))
-            // 2. bezel ticks
-            val tickR = R - 6.dp.toPx()
-            val tl = if (state == ConnectionState.CONNECTED) 7.dp.toPx() else 5.dp.toPx()
-            val tickColor = if (live) sx.accent.copy(alpha = 0.85f) else sx.textFaint.copy(alpha = 0.55f)
-            for (i in 0 until 72) {
-                rotate(i * 5f, pivot = c) {
-                    drawLine(tickColor, Offset(c.x, c.y - tickR), Offset(c.x, c.y - tickR - tl), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
-                }
-            }
-            // 3. inner hairline ring
-            drawCircle(sx.hairline.copy(alpha = 0.55f), radius = R - 24.dp.toPx(), style = Stroke(1.dp.toPx()))
-            // 4. the sweep — three fading segments chasing themselves around the dial
-            val inset = 18.dp.toPx()
-            val arcSize = Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
-            val arcTopLeft = Offset(inset, inset)
-            if (state == ConnectionState.CONNECTING) {
-                rotate(sweep, pivot = c) {
-                    drawArc(sx.accent.copy(alpha = 0.9f), 0f, 55f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-                    drawArc(sx.accent.copy(alpha = 0.35f), 60f, 35f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                    drawArc(sx.accent.copy(alpha = 0.12f), 100f, 30f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-                }
-            }
-            if (state == ConnectionState.CONNECTED) {
-                rotate(sweep, pivot = c) {
-                    drawArc(Brush.sweepGradient(listOf(Color.Transparent, sx.accent.copy(alpha = 0.75f), Color.Transparent, Color.Transparent)), 0f, 360f, false, topLeft = arcTopLeft, size = arcSize, style = Stroke(3.dp.toPx(), cap = StrokeCap.Butt))
-                }
-            }
-            // 5. the core
-            val coreR = (R - 24.dp.toPx()) * 0.80f
-            if (core != Color.Transparent) {
-                drawCircle(Brush.radialGradient(listOf(lerp(core, Color.White, 0.14f), core), center = c, radius = coreR), radius = coreR)
-                drawCircle(sx.accent.copy(alpha = 0.35f), radius = coreR, style = Stroke(1.dp.toPx()))
-            } else {
-                drawCircle(sx.surface, radius = coreR)
-                drawCircle(sx.hairline, radius = coreR, style = Stroke(1.dp.toPx()))
-            }
-        }
-        Icon(
-            if (state == ConnectionState.CONNECTED) Icons.Outlined.Lock else Icons.Outlined.PowerSettingsNew,
-            if (state == ConnectionState.CONNECTED) "قطع اتصال" else "برقراری اتصال",
-            tint = iconTint,
-            modifier = Modifier.size(diameter * 0.14f),
-        )
-    }
-}
-
-/** Quiet-giant status word under the dial — Medium weight, 34sp, letter-spaced. */
-@Composable
-private fun StatusWord(state: ConnectionState) {
+private fun StatusHeadline(state: ConnectionState) {
     val sx = LocalSx.current
     val (head, sub) = when (state) {
-        ConnectionState.CONNECTED -> "امن و متصل" to "تونل فعال است؛ داده‌های شما رمز می‌شود"
-        ConnectionState.CONNECTING -> "در حال برقراری" to null
+        ConnectionState.CONNECTED -> "متصل و امن" to "تونل فعال است؛ داده‌های شما رمزنگاری می‌شود"
+        ConnectionState.CONNECTING -> "در حال برقراری" to "در حال آمدن از داخل تونل…"
         ConnectionState.DISCONNECTING -> "در حال قطع" to null
         ConnectionState.ERROR -> "اتصال برقرار نشد" to "دوباره لمس کنید یا موتور دیگری را امتحان کنید"
         else -> "محافظت خاموش" to "دایره را لمس کنید تا تونل بالا بیاید"
     }
     androidx.compose.material3.Text(
         head,
-        style = androidx.compose.ui.text.TextStyle(
+        style = TextStyle(
             fontFamily = Vazir,
-            fontSize = 34.sp * sx.textScale,
+            fontSize = 40.sp * sx.textScale,
             fontWeight = FontWeight.Medium,
-            color = if (state == ConnectionState.ERROR || state == ConnectionState.DISCONNECTED) sx.text else sx.text,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            color = if (state == ConnectionState.CONNECTED) lerp(sx.text, sx.accent, 0.28f) else sx.text,
+            textAlign = TextAlign.Center,
         ),
         modifier = Modifier.fillMaxWidth(),
     )
-    if (sub != null) SText(sub, size = 12.5.sp, color = sx.textDim, align = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+    if (sub != null) SText(sub, size = 12.5.sp, color = sx.textDim, align = TextAlign.Center, maxLines = 2)
     if (state == ConnectionState.CONNECTING) ConnectStep(locationState())
 }
 
@@ -326,7 +216,7 @@ private fun ConnectStep(location: CurrentLocation) {
         engine.isGeph -> geph.progress to geph.detail
         else -> 0 to ""
     }
-    var seconds by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var seconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(1_000L)
@@ -354,16 +244,16 @@ internal fun engineName(engine: EngineMode): String {
     return engineDisplayName(engine, pow.exitMode)
 }
 
-// ---------------------------------------------------------------- target line
+// ---------------------------------------------------------------- flight strip
 
 private fun placeLabel(code: String, city: String?): String {
     val country = countryName(code)
     return if (!city.isNullOrBlank() && country.isNotEmpty()) "$country - $city" else country
 }
 
-/** The location target: a full-width hairline line — flag, title, latency, chevron. */
+/** The selected location as a frosted flight strip — one capsule, the only raised piece. */
 @Composable
-private fun TargetLine(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
+private fun FlightStrip(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
     val sx = LocalSx.current
     val context = LocalContext.current
     val code = location.stickyCode
@@ -386,36 +276,52 @@ private fun TargetLine(state: ConnectionState, location: CurrentLocation, onOpen
         mismatch.isNotEmpty() -> { title = placeLabel(code, null); subtitle = "مکان انتخاب‌شده · خروجی واقعی: ${countryName(mismatch)}" }
         else -> { title = placeLabel(code, city); subtitle = if (state == ConnectionState.CONNECTED && !location.showingSelection) "مکان فعلی" else "مکان انتخاب‌شده" }
     }
-    Column(Modifier.fillMaxWidth()) {
-        DividerLine()
-        Row(
-            Modifier.fillMaxWidth().sxClick(onOpenLocations).padding(horizontal = 2.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (smart) {
-                Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(24.dp))
-            } else {
-                FlagBox(code, 24.dp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                SText(subtitle, size = 11.sp, color = sx.textDim)
-                SText(title, size = 18.sp, weight = FontWeight.SemiBold, maxLines = 1)
-            }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = sx.accent, modifier = Modifier.size(24.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        sx.surface.copy(alpha = if (sx.light) 0.78f else 0.62f),
+                        sx.surfaceHigh.copy(alpha = if (sx.light) 0.62f else 0.42f),
+                    ),
+                ),
+                RoundedCornerShape(18.dp),
+            )
+            .border(1.dp, sx.hairline, RoundedCornerShape(18.dp))
+            .sxClick(onOpenLocations)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (smart) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).border(1.dp, sx.hairline, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(20.dp)) }
+        } else {
+            FlagBox(code, 26.dp)
         }
-        DividerLine()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            SText(subtitle, size = 11.sp, color = sx.textDim)
+            SText(title, size = 16.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        }
+        androidx.compose.material3.Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null,
+            tint = sx.accent, modifier = Modifier.size(24.dp),
+        )
     }
 }
 
-// ---------------------------------------------------------------- ticker
+// ---------------------------------------------------------------- telemetry
 
 /**
- * The live ticker: session clock, today's traffic, the engine — three instrument
- * read-outs on one hairline, divided by thin vertical rules.
+ * The live telemetry read-out: session clock, today's traffic, the engine — three
+ * instrument cells on one line, divided by thin vertical rules.
  */
 @Composable
-private fun Ticker(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
+private fun TelemetryRow(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
     val sx = LocalSx.current
     val context = LocalContext.current
     val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
@@ -425,31 +331,42 @@ private fun Ticker(state: ConnectionState, location: CurrentLocation, onOpenEngi
     val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
     val engineLabel = if (auto.enabled && !live) "Auto" else engineName(location.engine)
 
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        TickerCell("جلسه", Modifier.weight(1f)) { SessionClock() }
-        TickerSep()
-        TickerCell("موتور", Modifier.weight(1.2f).sxClick(onOpenEngines)) {
-            SText(engineLabel, size = 14.sp, weight = FontWeight.SemiBold, ltr = true, maxLines = 1)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        TelemetryCell("جلسه", Modifier.weight(1f)) { SessionClock() }
+        TelemetrySep()
+        TelemetryCell("موتور", Modifier.weight(1.2f).sxClick(onOpenEngines)) {
+            SText(engineLabel, size = 14.5.sp, weight = FontWeight.SemiBold, ltr = true, maxLines = 1)
         }
-        TickerSep()
-        TickerCell("مصرف امروز", Modifier.weight(1f)) {
-            SText("$v $u", size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        TelemetrySep()
+        TelemetryCell("مصرف امروز", Modifier.weight(1f)) {
+            SText("$v $u", size = 14.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun TickerCell(label: String, modifier: Modifier, value: @Composable () -> Unit) {
+private fun TelemetryCell(label: String, modifier: Modifier, value: @Composable () -> Unit) {
     val sx = LocalSx.current
     Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        SText(label, size = 9.5.sp, color = sx.textFaint, weight = FontWeight.Medium, maxLines = 1)
+        androidx.compose.material3.Text(
+            label,
+            style = TextStyle(
+                fontFamily = Vazir,
+                fontSize = 9.5.sp * sx.textScale,
+                fontWeight = FontWeight.SemiBold,
+                color = sx.textFaint,
+                textAlign = TextAlign.Center,
+                letterSpacing = 1.5.sp,
+            ),
+            maxLines = 1,
+        )
         Spacer(Modifier.height(4.dp))
         value()
     }
 }
 
 @Composable
-private fun TickerSep() {
+private fun TelemetrySep() {
     Box(Modifier.width(1.dp).height(30.dp).background(LocalSx.current.hairline))
 }
 
@@ -470,7 +387,7 @@ private fun SessionClock() {
             }
         }
     }
-    SText(sessionClockText(start, now), size = 14.sp, weight = FontWeight.SemiBold, ltr = true)
+    SText(sessionClockText(start, now), size = 14.5.sp, weight = FontWeight.SemiBold, ltr = true)
 }
 
 // ---------------------------------------------------------------- legacy helpers (kept for compatibility)
