@@ -113,6 +113,9 @@ internal fun connectHint(state: ConnectionState): String = when (state) {
     else -> "برای اتصال بکشید"
 }
 
+/** How far the knob must travel before the drag commits (ZedSecure's 72%). */
+private const val THRESHOLD = 0.72f
+
 /** The slide bar — the ZedSecure signature connect control. */
 @Composable
 fun ConnectSlideBar(
