@@ -270,9 +270,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPortal(
 
     // 5) Soft scrim where the overlapping status headline sits: keeps the big type
     // readable as it crosses the tunnel's lower rings.
-    val scrimC = Offset(c.x, c.y + R * 0.68f)
+    val scrimC = Offset(c.x, c.y + R * 0.62f)
     val scrimCol = if (sx.light) lerp(sx.bgTop, Color.White, 0.45f) else sx.bgBottom
-    drawCircle(Brush.radialGradient(listOf(scrimCol.copy(alpha = 0.60f), Color.Transparent), center = scrimC, radius = R * 0.62f), radius = R * 0.62f, center = scrimC)
+    drawCircle(Brush.radialGradient(listOf(scrimCol.copy(alpha = 0.72f), Color.Transparent), center = scrimC, radius = R * 0.56f), radius = R * 0.56f, center = scrimC)
 }
 
 @Composable

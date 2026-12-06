@@ -93,17 +93,21 @@ fun HomeTab(
         HomeHeader(state)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                // The tunnel sizes to the room the stage actually has.
-                val d = minOf(maxWidth * 0.86f, maxHeight * 0.66f).coerceIn(236.dp, 348.dp)
+                // The tunnel sizes to the room the stage has, and shrinks a little while
+                // connecting so the live connect steps below the headline always clear
+                // the flight strip. The cluster anchors low: the instrument sits over
+                // its data, and the slack stays at the top as aurora sky.
+                val scale = if (state == ConnectionState.CONNECTING) 0.86f else 1f
+                val d = minOf(maxWidth * 0.94f, maxHeight * 0.66f).coerceIn(250.dp, 376.dp) * scale
                 val density = LocalDensity.current
-                Box(Modifier.align(Alignment.Center).size(d)) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(d)) {
                     Portal(state = state, diameter = d, onClick = onPrimary)
                     // The giant status word sits ON the tunnel's lower rings —
                     // editorial depth: type over instrument, scrimmed for contrast.
                     Column(
                         Modifier
                             .align(Alignment.Center)
-                            .offset { IntOffset(0, (with(density) { d.toPx() } * 0.335f).roundToInt()) },
+                            .offset { IntOffset(0, (with(density) { d.toPx() } * 0.30f).roundToInt()) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         StatusHeadline(state)
@@ -188,7 +192,7 @@ private fun StatusHeadline(state: ConnectionState) {
         ),
         modifier = Modifier.fillMaxWidth(),
     )
-    if (sub != null) SText(sub, size = 12.5.sp, color = sx.textDim, align = TextAlign.Center, maxLines = 2)
+    if (sub != null) SText(sub, size = 12.5.sp, color = lerp(sx.textDim, sx.text, 0.55f), align = TextAlign.Center, maxLines = 2)
     if (state == ConnectionState.CONNECTING) ConnectStep(locationState())
 }
 

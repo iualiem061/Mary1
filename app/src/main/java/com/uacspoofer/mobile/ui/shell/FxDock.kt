@@ -83,20 +83,16 @@ internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
         val n = DOCK.size
         val slotW = maxWidth / n
         // The comet: the bright bar on the top hairline, sliding between slots on a
-        // spring, with its soft aura underneath. Raw x offsets do not mirror in RTL:
-        // slide from the right edge when the layout is right-to-left.
-        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        // spring, with its soft aura underneath. Modifier.offset mirrors in RTL
+        // (placeRelative), so the plain slot fraction lands on the active slot in both
+        // layout directions — no manual mirroring.
         val cometW = slotW * 0.44f
         val travel = maxWidth - cometW
-        val f = if (rtl) 1f - selected / (n - 1f) else selected / (n - 1f)
+        val f = selected / (n - 1f)
         val cometX by animateDpAsState(travel * f, animationSpec = FxMotion.fast(anim), label = "rail-comet")
-        Box(Modifier.offset(x = cometX).size(cometW, 7.dp).background(Brush.verticalGradient(listOf(sx.accent.copy(alpha = 0.0f), sx.accent.copy(alpha = 0.30f))), RoundedCornerShape(0.dp)))
-        Box(
-            Modifier
-                .offset(x = cometX + (cometW - cometW * 0.62f) / 2f)
-                .size(cometW * 0.62f, 3.dp)
-                .background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.25f), sx.accent)), RoundedCornerShape(50)),
-        )
+        Box(Modifier.offset(x = cometX).size(cometW, 7.dp).background(Brush.verticalGradient(listOf(sx.accent.copy(alpha = 0.0f), sx.accent.copy(alpha = 0.30f))), RoundedCornerShape(0.dp))) {
+            Box(Modifier.align(Alignment.Center).size(cometW * 0.62f, 3.dp).background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.25f), sx.accent)), RoundedCornerShape(50)))
+        }
         Row(Modifier.fillMaxSize()) {
             DOCK.forEachIndexed { i, item ->
                 RailSlot(item, on = i == selected, anim = anim, onSelect = { onSelect(i) })
