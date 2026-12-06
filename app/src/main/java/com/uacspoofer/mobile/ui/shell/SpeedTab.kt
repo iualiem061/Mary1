@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -100,9 +104,9 @@ fun SpeedTab() {
     val tunnel = connection == ConnectionState.CONNECTED
     val last = history.firstOrNull { it.provider == provider }
 
-    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars
+    val topInset = WindowInsets.statusBars
         .asPaddingValues().calculateTopPadding()
-    val bottomInset = androidx.compose.foundation.layout.WindowInsets.navigationBars
+    val bottomInset = WindowInsets.navigationBars
         .asPaddingValues().calculateBottomPadding()
 
     LazyColumn(

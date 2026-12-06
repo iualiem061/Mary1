@@ -5,6 +5,9 @@ package com.uacspoofer.mobile.ui.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -169,8 +172,7 @@ internal fun currentEngineMode(): EngineMode {
 /** The guide as a full-screen page over the shell: a compact back row, then the guide body. */
 @Composable
 private fun GuidePage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
-    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars
-        .asPaddingValues().calculateTopPadding()
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = topInset + 2.dp)) {
             RoundIconButtonFlat(

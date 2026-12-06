@@ -260,7 +260,7 @@ internal fun TextStyle.fxEmphasized(): TextStyle = copy(
         FontWeight.SemiBold -> FontWeight.Bold
         else -> FontWeight.Bold
     },
-    letterSpacing = (letterSpacing ?: 0.sp) - 0.2.sp,
+    letterSpacing = ((letterSpacing ?: 0.sp).value - 0.2f).sp,
 )
 
 // ------------------------------------------------------------------ bridge palette
