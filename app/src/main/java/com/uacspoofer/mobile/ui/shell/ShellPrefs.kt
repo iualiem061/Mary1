@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class Skin(val fa: String) { SYSTEM("سیستم"), LIGHT("روشن"), DARK("تیره"), AMOLED("مشکی"), MONO("سیاه‌وسفید") }
 enum class ButtonStyle(val fa: String) { SOFT("نرم"), RING("حلقه"), FILLED("توپر"), PLAIN("ساده") }
 enum class AnimLevel(val fa: String) { FULL("کامل"), REDUCED("کم"), OFF("خاموش") }
+/** The ZedSecure connect control styles: the Slide bar (default) and the Button bar. */
+enum class ConnectStyle(val fa: String) { SLIDE("کشویی"), BUTTON("دکمه‌ای") }
 /** Hero look behind the power button. */
 enum class HeroStyle(val fa: String) { ARCS("سه کمان"), SOLID("یک‌رنگ"), MINIMAL("ساده") }
 enum class HomeCard(val fa: String) {
@@ -20,7 +22,11 @@ enum class HomeCard(val fa: String) {
 @Immutable
 data class ShellPrefs(
     val skin: Skin = Skin.DARK,
+    /** The palette id: a [FxPalette] name, "custom", or null (not yet chosen). */
+    val palette: String = PALETTE_DEFAULT,
     val accent: Long = DEFAULT_ACCENT,
+    /** The connect control style (ZedSecure Slide by default). */
+    val connect: ConnectStyle = ConnectStyle.SLIDE,
     val glass: Float = 0.6f,
     val radius: Int = 22,
     val textStep: Int = 1,
@@ -36,8 +42,19 @@ data class ShellPrefs(
 ) {
     val textScale: Float get() = TEXT_SCALES[textStep.coerceIn(0, 3)]
 
+    /** The resolved palette; null when a custom accent is chosen. */
+    fun resolvedPalette(): FxPalette? =
+        if (palette == PALETTE_CUSTOM) null else FxPalette.entries.firstOrNull { it.name == palette }
+
+    /** The Persian name shown in the picker header. */
+    val paletteFa: String
+        get() = resolvedPalette()?.fa ?: "سفارشی"
+
     companion object {
-        /** FX 8.1 default: the standard VPN green — protected = green. */
+        /** The essential Minimal Black & White collection — the FX 8.2 default. */
+        const val PALETTE_DEFAULT = "MINIMAL"
+        const val PALETTE_CUSTOM = "custom"
+        /** FX 8.1 default: the standard VPN green — protected = green. Migrates to Minimal. */
         const val DEFAULT_ACCENT = 0xFF30D158
         /** Older defaults (iOS blue and the Express teal) migrate to the green. */
         val LEGACY_ACCENTS = setOf(0xFF0A84FFL, 0xFF1F7A5CL, 0xFF3ED6B0L)
@@ -80,7 +97,9 @@ class ShellPrefsStore private constructor(context: Context) {
     private fun persist(next: ShellPrefs) {
         prefs.edit()
             .putString(KEY_SKIN, next.skin.name)
+            .putString(KEY_PALETTE, next.palette)
             .putLong("accent", next.accent)
+            .putString(KEY_CONNECT, next.connect.name)
             .putFloat("glass", next.glass)
             .putInt(KEY_RADIUS, next.radius)
             .putInt("text", next.textStep)
@@ -101,7 +120,9 @@ class ShellPrefsStore private constructor(context: Context) {
             ?.let { (it + HomeCard.entries).distinct() } ?: HomeCard.entries.toList()
         ShellPrefs(
             skin = enumOr(prefs.getString(KEY_SKIN, null), Skin.DARK),
+            palette = migratedPalette(),
             accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT).let { if (it in ShellPrefs.LEGACY_ACCENTS) ShellPrefs.DEFAULT_ACCENT else it },
+            connect = enumOr(prefs.getString(KEY_CONNECT, null), ConnectStyle.SLIDE),
             glass = prefs.getFloat("glass", 0.6f).coerceIn(0f, 1f),
             radius = prefs.getInt(KEY_RADIUS, 22).coerceIn(0, 28),
             textStep = prefs.getInt("text", 1).coerceIn(0, 3),
@@ -116,6 +137,18 @@ class ShellPrefsStore private constructor(context: Context) {
         )
     }.getOrDefault(ShellPrefs())
 
+    /**
+     * Palette migration: an install that never picked its own accent arrives on
+     * the Minimal (essential) palette; a deliberately chosen accent is kept as
+     * the custom palette.
+     */
+    private fun migratedPalette(): String {
+        val saved = prefs.getString(KEY_PALETTE, null)
+        if (saved != null) return saved
+        val accent = prefs.getLong("accent", ShellPrefs.DEFAULT_ACCENT)
+        return if (accent == ShellPrefs.DEFAULT_ACCENT || accent in ShellPrefs.LEGACY_ACCENTS) ShellPrefs.PALETTE_DEFAULT else ShellPrefs.PALETTE_CUSTOM
+    }
+
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
 
@@ -127,6 +160,8 @@ class ShellPrefsStore private constructor(context: Context) {
     companion object {
         // 1.1 (ExpressVPN layout) keys: the old skin/cards/radius defaults do not carry over.
         private const val KEY_SKIN = "skin2"
+        private const val KEY_PALETTE = "palette"
+        private const val KEY_CONNECT = "connect"
         private const val KEY_CARDS = "cards2"
         private const val KEY_HIDDEN = "hidden2"
         private const val KEY_RADIUS = "radius2"

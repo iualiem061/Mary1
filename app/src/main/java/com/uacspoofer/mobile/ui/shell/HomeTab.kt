@@ -129,6 +129,8 @@ fun HomeTab(
     onOpenEngines: () -> Unit,
 ) {
     val location by LocationState.current.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val shell by remember(context) { ShellPrefsStore.get(context) }.prefsFlow.collectAsStateWithLifecycle()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     Column(
@@ -159,14 +161,14 @@ fun HomeTab(
             }
         }
         // THE connect control — pinned at the feet, above the dock.
-        ConnectBar(
-            state = state,
-            onPrimary = onPrimary,
-            location = location,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
-        )
+        val feet = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp)
+        if (shell.connect == ConnectStyle.BUTTON) {
+            ConnectBar(state = state, onPrimary = onPrimary, location = location, modifier = feet)
+        } else {
+            ConnectSlideBar(state = state, onPrimary = onPrimary, modifier = feet)
+        }
     }
 }
 
@@ -208,11 +210,12 @@ private fun StatusHeroCard(
     onOpenEngines: () -> Unit,
 ) {
     val sx = LocalSx.current
+    // The ZedSecure stage pane: the deep palette tone as the hero block, with the leaf corner.
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .sxCard(sx, shape = RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(30.dp, 30.dp, 30.dp, 12.dp))
+            .background(sx.accentDeep)
             .padding(horizontal = 20.dp, vertical = 18.dp),
     ) {
         val (head, sub) = statusCopy(state)
@@ -220,7 +223,7 @@ private fun StatusHeroCard(
             ConnectionState.CONNECTED -> sx.good
             ConnectionState.CONNECTING -> sx.accent
             ConnectionState.ERROR -> sx.bad
-            else -> sx.text
+            else -> sx.onAccentDeep
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -244,7 +247,7 @@ private fun StatusHeroCard(
             Text(
                 sub,
                 style = MaterialTheme.typography.bodyMedium,
-                color = sx.textDim,
+                color = sx.onAccentDeep.copy(alpha = 0.82f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -309,10 +312,10 @@ private fun LocationRow(state: ConnectionState, location: CurrentLocation, onOpe
     ) {
         if (smart) {
             Box(
-                Modifier.size(44.dp).clip(CircleShape).background(sx.surfaceHigh),
+                Modifier.size(44.dp).clip(CircleShape).background(sx.chipOnStage),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(21.dp))
+                Icon(Icons.Outlined.Public, null, tint = sx.onAccentDeep, modifier = Modifier.size(21.dp))
             }
         } else {
             FlagBox(code, 26.dp)
@@ -322,6 +325,7 @@ private fun LocationRow(state: ConnectionState, location: CurrentLocation, onOpe
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = sx.onAccentDeep,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -329,14 +333,14 @@ private fun LocationRow(state: ConnectionState, location: CurrentLocation, onOpe
             Text(
                 subtitle,
                 style = MaterialTheme.typography.labelMedium,
-                color = sx.textDim,
+                color = sx.onAccentDeep.copy(alpha = 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
             Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null,
-            tint = sx.accent, modifier = Modifier.size(24.dp),
+            tint = sx.onAccentDeep.copy(alpha = 0.8f), modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -377,7 +381,7 @@ private fun PingPillLive() {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
-            .sxCard(sx, shape = RoundedCornerShape(50))
+            .background(sx.chipOnStage)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -391,7 +395,7 @@ private fun PingPillLive() {
         Text(
             label,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-            color = color,
+            color = sx.onAccentDeep,
             maxLines = 1,
         )
     }
@@ -453,9 +457,9 @@ private fun SpeedTile(
     val (v, u) = TrafficFormat.bytesFa(bps)
     Column(
         modifier
-            .height(118.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .sxCard(sx, shape = RoundedCornerShape(18.dp))
+            .height(122.dp)
+            .clip(RoundedCornerShape(26.dp))
+            .background(sx.glassFillHigh)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -570,9 +574,9 @@ private fun FactTile(label: String, value: String?, modifier: Modifier = Modifie
     val sx = LocalSx.current
     Column(
         modifier
-            .height(78.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .sxCard(sx, shape = RoundedCornerShape(16.dp))
+            .height(70.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(sx.glassFill)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -645,9 +649,10 @@ private fun RecentPicks(onConnect: () -> Unit) {
             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
         )
         Spacer(Modifier.height(6.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            recents.take(3).forEach { r ->
-                RecentRow(r) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val picks = recents.take(3)
+            picks.forEachIndexed { i, r ->
+                RecentRow(r, i, picks.size) {
                     if (gate.accept()) {
                         val exitCode = r.countryCode.takeIf { it.length == 2 } ?: r.selectedCode.takeIf { it.length == 2 }
                         val code = if (r.engine == EngineMode.UAC_DIRECT) null else exitCode
@@ -666,9 +671,18 @@ private fun RecentPicks(onConnect: () -> Unit) {
 @Composable
 private fun RecentRow(
     r: com.uacspoofer.mobile.simorgh.RecentLocation,
+    index: Int,
+    count: Int,
     onClick: () -> Unit,
 ) {
     val sx = LocalSx.current
+    // The ZedSecure connected-column corners: the stack reads as one carved block.
+    val shape = when {
+        count <= 1 -> RoundedCornerShape(22.dp)
+        index == 0 -> RoundedCornerShape(22.dp, 22.dp, 8.dp, 8.dp)
+        index == count - 1 -> RoundedCornerShape(8.dp, 8.dp, 22.dp, 22.dp)
+        else -> RoundedCornerShape(8.dp)
+    }
     val exitCode = r.countryCode.takeIf { it.length == 2 } ?: r.selectedCode.takeIf { it.length == 2 }
     val code = if (r.engine == EngineMode.UAC_DIRECT) null else exitCode
     val title = when {
@@ -686,8 +700,8 @@ private fun RecentRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 58.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .sxCard(sx, shape = RoundedCornerShape(16.dp))
+            .clip(shape)
+            .background(sx.glassFill)
             .sxClick(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -740,8 +754,8 @@ private fun RecentRow(
 /**
  * The ZedSecure connect button, adapted to FX: a full-width 72dp block with a
  * round 48dp power knob, the action title, the state line, a squash press and a
- * spinner while busy. Idle takes the green with a dark knob; connected calms to
- * the neutral surface with a green knob; error takes the standard error pair.
+ * spinner while busy. Idle takes the lime with a dark knob; connected calms to
+ * the deep stage with a lime knob; error takes the standard error pair.
  */
 @Composable
 private fun ConnectBar(
@@ -757,11 +771,10 @@ private fun ConnectBar(
     val busy = state == ConnectionState.CONNECTING
     val locked = state == ConnectionState.DISCONNECTING
     val failed = state == ConnectionState.ERROR
-    val settled = connected || busy || locked
 
     val bg by animateColorAsState(
         when {
-            settled -> sx.surfaceHigh
+            connected -> sx.accentDeep
             failed -> scheme.errorContainer
             else -> sx.accent
         },
@@ -769,7 +782,7 @@ private fun ConnectBar(
     )
     val fg by animateColorAsState(
         when {
-            settled -> sx.text
+            connected -> sx.onAccentDeep
             failed -> scheme.onErrorContainer
             else -> sx.onAccent
         },
@@ -777,14 +790,14 @@ private fun ConnectBar(
     )
     val knobBg by animateColorAsState(
         when {
-            settled -> sx.accent
+            connected -> sx.accent
             else -> fg
         },
         label = "connect-knob",
     )
     val knobGlyph by animateColorAsState(
         when {
-            settled -> sx.onAccent
+            connected -> sx.onAccent
             failed -> scheme.errorContainer
             else -> sx.accent
         },
@@ -816,7 +829,7 @@ private fun ConnectBar(
                 scaleX = squash
                 scaleY = squash
             }
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(26.dp))
             .background(bg)
             .semantics {
                 role = Role.Button

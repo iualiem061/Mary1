@@ -3,20 +3,18 @@
 package com.uacspoofer.mobile.ui.shell
 
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,8 +33,9 @@ import androidx.compose.material.icons.outlined.Colorize
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,8 +56,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * FX Vista personalization: the look of the instrument deck — skin, accent, type scale,
- * density and the motion budget. (The old card/hero toggles are gone with the cards.)
+ * FX 8.2 personalization: the five palette collections of the reference sheet —
+ * Minimal Black & White (essential), Masculine, Feminine, Luxury, Fusion — plus the
+ * skin, the connect style, the type scale/density and the motion budget.
  */
 @Composable
 fun PersonalizeScreen(onBack: () -> Unit) {
@@ -70,7 +72,7 @@ fun PersonalizeScreen(onBack: () -> Unit) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+        contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -99,28 +101,105 @@ fun PersonalizeScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item(key = "accent-t") {
-            SectionTitle("رنگ اصلی") { SText(ACCENT_NAMES[ShellPrefs.ACCENTS.indexOf(p.accent)] ?: "سفارشی", size = 12.sp, color = sx.textDim) }
-        }
-        item(key = "accent") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                ShellPrefs.ACCENTS.forEach { a ->
-                    val on = a == p.accent
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(Color(a))
-                            .then(if (on) Modifier.border(3.dp, Color.White.copy(alpha = 0.85f), CircleShape) else Modifier)
-                            .sxClick { store.update { it.copy(accent = a) } },
-                        contentAlignment = Alignment.Center,
-                    ) { if (on) Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-                }
-                Box(
-                    Modifier.size(32.dp).clip(CircleShape)
-                        .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
-                        .sxClick { customOpen = true },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Outlined.Colorize, "رنگ دلخواه", tint = Color.White, modifier = Modifier.size(16.dp)) }
+
+        // ------------------------------------------------------------ palettes
+        item(key = "palette-t") { SectionTitle("پالت رنگی") { SText(p.paletteFa, size = 12.sp, color = sx.textDim) } }
+
+        item(key = "palette-minimal") {
+            PaletteSection(
+                title = "مینیمال",
+                badge = "ضروری",
+                caption = "مینیمال، خالص، بدون افکت اضافه",
+            ) {
+                // The four shades of the reference strip, edge to edge.
+                PaletteStripCard(
+                    swatches = FxPalette.MINIMAL.swatches,
+                    selected = p.resolvedPalette() == FxPalette.MINIMAL,
+                ) { store.update { it.copy(palette = FxPalette.MINIMAL.name) } }
             }
         }
+        item(key = "palette-masculine") {
+            PaletteSection(title = "مجموعه مردانه", caption = null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FxPalette.entries.filter { it.collection == FxPaletteCollection.MASCULINE }.forEach { pal ->
+                        PaletteGradientCard(pal, p.resolvedPalette() == pal, Modifier.weight(1f)) {
+                            store.update { it.copy(palette = pal.name) }
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "palette-feminine") {
+            PaletteSection(title = "مجموعه زنانه", caption = null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FxPalette.entries.filter { it.collection == FxPaletteCollection.FEMININE }.forEach { pal ->
+                        PaletteGradientCard(pal, p.resolvedPalette() == pal, Modifier.weight(1f)) {
+                            store.update { it.copy(palette = pal.name) }
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "palette-luxury") {
+            PaletteSection(title = "لوکس", caption = "مشکی، طلایی، شامپاینی") {
+                PaletteStripCard(
+                    swatches = FxPalette.LUXURY.swatches,
+                    selected = p.resolvedPalette() == FxPalette.LUXURY,
+                ) { store.update { it.copy(palette = FxPalette.LUXURY.name) } }
+            }
+        }
+        item(key = "palette-fusion") {
+            PaletteSection(title = "فیوژن", caption = "فیروزه‌ای، صورتی، آبی، بنفش") {
+                PaletteStripCard(
+                    swatches = FxPalette.FUSION.swatches,
+                    selected = p.resolvedPalette() == FxPalette.FUSION,
+                ) { store.update { it.copy(palette = FxPalette.FUSION.name) } }
+            }
+        }
+        item(key = "palette-custom") {
+            // The custom color: rides the same standard shell.
+            val selected = p.palette == ShellPrefs.PALETTE_CUSTOM
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .then(if (selected) Modifier.border(2.dp, sx.accent, RoundedCornerShape(16.dp)) else Modifier)
+                    .sxClick { customOpen = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Colorize, "رنگ دلخواه", tint = Color.White, modifier = Modifier.size(16.dp)) }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    SText("رنگ سفارشی", size = 14.sp, weight = FontWeight.Medium)
+                    SText("یک رنگ دلخواه روی پوسته استاندارد", size = 11.5.sp, color = sx.textDim)
+                }
+                Spacer(Modifier.weight(1f))
+                if (selected) SText("انتخاب شده", size = 11.sp, color = sx.accent, weight = FontWeight.SemiBold)
+            }
+        }
+
+        // ------------------------------------------------------------ connect style
+        item(key = "connect-t") { SectionTitle("دکمه اتصال") }
+        item(key = "connect") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                SSegmented(ConnectStyle.entries.toList(), p.connect, { it.fa }) { c ->
+                    store.update { it.copy(connect = c) }
+                }
+                Spacer(Modifier.height(8.dp))
+                SText(
+                    "«کشویی» همان دکمه امضای ZedSecure است: دستگیره را بکشید تا اتصال برقرار شود؛ «دکمه‌ای» دکمه تمام‌عرض است.",
+                    size = 12.sp, color = sx.textDim, maxLines = 3,
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+        }
+
         item(key = "type-t") { SectionTitle("اندازه‌ی متن و تراکم") }
         item(key = "type") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
@@ -160,12 +239,127 @@ fun PersonalizeScreen(onBack: () -> Unit) {
         }
     }
     if (customOpen) CustomColorDialog(Color(p.accent), onDismiss = { customOpen = false }) { c ->
-        store.update { it.copy(accent = c.toArgb().toLong() and 0xFFFFFFFFL) }
+        store.update {
+            it.copy(
+                palette = ShellPrefs.PALETTE_CUSTOM,
+                accent = c.toArgb().toLong() and 0xFFFFFFFFL,
+            )
+        }
         customOpen = false
     }
 }
 
-private val ACCENT_NAMES: Map<Int, String> = mapOf(0 to "سبز", 1 to "فیروزه‌ای", 2 to "بنفش", 3 to "صورتی", 4 to "نارنجی", 5 to "زرد", 6 to "آسمانی", 7 to "خاکستری")
+// ------------------------------------------------------------------ palette picker parts
+
+/** A labeled block of the palette sheet: the collection title, a badge, the caption. */
+@Composable
+private fun PaletteSection(
+    title: String,
+    badge: String? = null,
+    caption: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val sx = LocalSx.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                color = sx.text,
+                maxLines = 1,
+            )
+            if (badge != null) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(sx.accent)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sx.onAccent,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        if (caption != null) {
+            Spacer(Modifier.height(2.dp))
+            SText(caption, size = 11.5.sp, color = sx.textDim)
+        }
+        Spacer(Modifier.height(10.dp))
+        content()
+    }
+}
+
+/** The wide strip card (Minimal's four shades, Luxury's and Fusion's chips). */
+@Composable
+private fun PaletteStripCard(swatches: List<Color>, selected: Boolean, onClick: () -> Unit) {
+    val sx = LocalSx.current
+    Box(Modifier.fillMaxWidth().height(64.dp)) {
+        Row(
+            Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(16.dp))
+                .then(if (selected) Modifier.border(2.dp, sx.accent, RoundedCornerShape(16.dp)) else Modifier)
+                .sxClick(onClick = onClick),
+        ) {
+            swatches.forEach { c ->
+                Box(Modifier.weight(1f).fillMaxHeight().background(c))
+            }
+        }
+        if (selected) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(sx.accent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Check, null, tint = sx.onAccent, modifier = Modifier.size(15.dp)) }
+        }
+    }
+}
+
+/** A gradient card of the reference: light stop -> deep stop, with the name under it. */
+@Composable
+private fun PaletteGradientCard(pal: FxPalette, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val sx = LocalSx.current
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(64.dp)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+                    .then(if (selected) Modifier.border(2.dp, sx.accent, RoundedCornerShape(16.dp)) else Modifier)
+                    .background(Brush.verticalGradient(pal.swatches))
+                    .sxClick(onClick = onClick),
+            )
+            if (selected) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(sx.accent),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Check, null, tint = sx.onAccent, modifier = Modifier.size(13.dp)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        SText(
+            pal.fa,
+            size = 11.5.sp,
+            color = if (selected) sx.accent else sx.textDim,
+            weight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
+// ------------------------------------------------------------------ skins + custom
 
 @Composable
 private fun SkinSwatch(skin: Skin, selected: Boolean) {
@@ -206,7 +400,7 @@ private fun CustomColorDialog(initial: Color, onDismiss: () -> Unit, onPick: (Co
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp)).background(color))
                 Spacer(Modifier.height(12.dp))
                 SText("رنگ", size = 13.sp)
-                Canvas(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))) {
                     drawRect(Brush.horizontalGradient((0..6).map { Color(android.graphics.Color.HSVToColor(floatArrayOf(it * 60f, 0.8f, 0.9f))) }))
                 }
                 Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)

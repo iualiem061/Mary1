@@ -118,119 +118,9 @@ object FxMotion {
 
 // ------------------------------------------------------------------ M3 schemes
 
-/**
- * FX 8.1 seed — the standard VPN green: protected = green, on a neutral,
- * blue-free shell. This is the default accent of every standard skin.
- */
-private val FX_GREEN = Color(0xFF30D158)
-
 /** The standard "protected" green for text/labels on black. */
 internal val PRISM_GREEN_DARK = Color(0xFF3EDC84)
 internal val PRISM_GREEN_LIGHT = Color(0xFF15803D)
-
-/**
- * FX Standard Dark — true neutral black (no blue cast, no navy): pure #000000
- * ground, a neutral gray container ladder, near-white ink. The only chromatic
- * roles are the green primary, the red error, the amber warn. Standard, calm,
- * never muddy.
- */
-internal fun fxDarkScheme(accent: Color = FX_GREEN, amoled: Boolean = false): ColorScheme {
-    val green = accent == FX_GREEN
-    val a = if (green) PRISM_GREEN_DARK else accent.rebalancedForDark()
-    val base = darkColorScheme(
-        primary = a,
-        onPrimary = if (green) Color(0xFF03230F) else a.darkPair(),
-        primaryContainer = if (green) Color(0xFF10522B) else lerp(a, Color(0xFF0A0A0A), 0.46f),
-        onPrimaryContainer = if (green) Color(0xFFB5F5CB) else a.lightPair(),
-        secondary = Color(0xFFABABAB),
-        onSecondary = Color(0xFF171717),
-        secondaryContainer = Color(0xFF262626),
-        onSecondaryContainer = Color(0xFFD6D6D6),
-        tertiary = Color(0xFFCFCFCF),
-        onTertiary = Color(0xFF1C1C1C),
-        tertiaryContainer = Color(0xFF2E2E2E),
-        onTertiaryContainer = Color(0xFFE6E6E6),
-        error = Color(0xFFFFB4AB),
-        onError = Color(0xFF690005),
-        errorContainer = Color(0xFF93000A),
-        onErrorContainer = Color(0xFFFFDAD6),
-        background = Color(0xFF000000),
-        onBackground = Color(0xFFEDEDED),
-        surface = Color(0xFF000000),
-        onSurface = Color(0xFFEDEDED),
-        surfaceVariant = Color(0xFF262626),
-        onSurfaceVariant = Color(0xFFB3B3B3),
-        surfaceTint = a,
-        inverseSurface = Color(0xFFEDEDED),
-        inverseOnSurface = Color(0xFF1F1F1F),
-        inversePrimary = if (green) Color(0xFF10522B) else lerp(a, Color(0xFF0A0A0A), 0.30f),
-        outline = Color(0xFF8A8A8A),
-        outlineVariant = if (amoled) Color(0xFF1C1C1C) else Color(0xFF2A2A2A),
-        scrim = Color(0xFF000000),
-    )
-    return base.copy(
-        surfaceContainerLowest = Color(0xFF000000),
-        surfaceContainerLow = if (amoled) Color(0xFF080808) else Color(0xFF0C0C0C),
-        surfaceContainer = if (amoled) Color(0xFF0F0F0F) else Color(0xFF141414),
-        surfaceContainerHigh = if (amoled) Color(0xFF161616) else Color(0xFF1C1C1C),
-        surfaceContainerHighest = if (amoled) Color(0xFF1E1E1E) else Color(0xFF262626),
-    )
-}
-
-/** FX Standard Light — white paper, neutral gray containers, the deep green primary. */
-internal fun fxLightScheme(accent: Color = FX_GREEN): ColorScheme {
-    val green = accent == FX_GREEN
-    val a = if (green) PRISM_GREEN_LIGHT else accent.rebalancedForLight()
-    return lightColorScheme(
-        primary = a,
-        onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = if (green) Color(0xFFC4EFD0) else lerp(a, Color(0xFFFFFFFF), 0.78f),
-        onPrimaryContainer = if (green) Color(0xFF07270F) else a.darkPair(),
-        secondary = Color(0xFF5E5E5E),
-        onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFE8E8E8),
-        onSecondaryContainer = Color(0xFF1F1F1F),
-        tertiary = Color(0xFF545454),
-        onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFE4E4E4),
-        onTertiaryContainer = Color(0xFF1A1A1A),
-        error = Color(0xFFBA1A1A),
-        onError = Color(0xFFFFFFFF),
-        errorContainer = Color(0xFFFFDAD6),
-        onErrorContainer = Color(0xFF690005),
-        background = Color(0xFFFFFFFF),
-        onBackground = Color(0xFF1A1A1A),
-        surface = Color(0xFFFFFFFF),
-        onSurface = Color(0xFF1A1A1A),
-        surfaceVariant = Color(0xFFE4E4E4),
-        onSurfaceVariant = Color(0xFF555555),
-        surfaceTint = a,
-        inverseSurface = Color(0xFF2B2B2B),
-        inverseOnSurface = Color(0xFFF4F4F4),
-        inversePrimary = PRISM_GREEN_DARK,
-        outline = Color(0xFF737373),
-        outlineVariant = Color(0xFFD4D4D4),
-        scrim = Color(0xFF000000),
-    ).copy(
-        surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF6F6F6),
-        surfaceContainer = Color(0xFFF0F0F0),
-        surfaceContainerHigh = Color(0xFFEAEAEA),
-        surfaceContainerHighest = Color(0xFFE4E4E4),
-    )
-}
-
-/** Custom accents need a dark-mode primary that still clears the black ground. */
-private fun Color.rebalancedForDark(): Color = lerp(this, Color(0xFFFFFFFF), 0.42f)
-
-/** Custom accents in light mode need a primary deep enough for white text. */
-private fun Color.rebalancedForLight(): Color = lerp(this, Color(0xFF0A0A0A), 0.30f)
-
-/** Deep pair (on-primary) for a custom accent. */
-private fun Color.darkPair(): Color = lerp(this, Color(0xFF0A0A0A), 0.62f)
-
-/** Bright pair (on-primary-container) for a custom accent. */
-private fun Color.lightPair(): Color = lerp(this, Color(0xFFFFFFFF), 0.78f)
 
 // ------------------------------------------------------------------ M3 type + shapes
 
@@ -344,6 +234,12 @@ data class SxColors(
     val glassEdgeLow: Color = Color(0xFF2A2A2A),
     /** Aurora strength — always 0 on FX 8.1 (flat standard stage, no glows). */
     val prism: Float = 0f,
+    /** The deep stage tone of the palette — the connected connect bar and the hero pane. */
+    val accentDeep: Color = Color(0xFF2A2A2A),
+    /** Content on the deep stage tone. */
+    val onAccentDeep: Color = Color(0xFFF5F5F5),
+    /** The soft white overlay chip that sits on the deep stage (hero pills). */
+    val chipOnStage: Color = Color(0x1FFFFFFF),
 ) {
     /** Signal gradient — FX 8.1 keeps it flat: the accent itself, no second hue. */
     fun accentGrad(vertical: Boolean = true): Brush = Brush.verticalGradient(listOf(accent, accent))
@@ -358,7 +254,9 @@ data class SxColors(
     }
 }
 
-val LocalSx = staticCompositionLocalOf { fxSxFor(fxDarkScheme(), ShellPrefs(), AnimLevel.FULL) }
+val LocalSx = staticCompositionLocalOf {
+    fxSxFor(fxPaletteScheme(FxPalette.MINIMAL, dark = true), ShellPrefs(), AnimLevel.FULL, fxTones(FxPalette.MINIMAL, dark = true))
+}
 
 /** WCAG relative luminance, computed locally: the reliable skin test. */
 private fun Color.lum(): Float {
@@ -367,7 +265,7 @@ private fun Color.lum(): Float {
 }
 
 /** Derives the whole bridge (Material roles + Prism material) from a Material scheme. */
-private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel): SxColors {
+private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel, tones: FxTones): SxColors {
     val lightBg = s.background.lum() > 0.5f
     val amoledish = !lightBg && s.background.lum() < 0.02f
     return SxColors(
@@ -407,6 +305,9 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel): SxColor
         glassEdgeTop = s.outlineVariant,
         glassEdgeLow = s.outlineVariant,
         prism = 0f,
+        accentDeep = tones.deep,
+        onAccentDeep = tones.onDeep,
+        chipOnStage = if (lightBg) Color(0x24FFFFFF) else Color(0x1FFFFFFF),
     )
 }
 
@@ -673,7 +574,7 @@ fun SToggle(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = tr
 
 // ------------------------------------------------------------------ shell theme
 
-/** Dark default: Prism Night palette, RTL, animation budget from settings + power mode. */
+/** The shell theme: one of the five palette collections, RTL, animation budget. */
 @Composable
 fun SimorghShellTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -684,17 +585,26 @@ fun SimorghShellTheme(content: @Composable () -> Unit) {
     val power by powerFlow.collectAsStateWithLifecycle(initialPower)
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val anim = animLevelFor(power, prefs.anim)
-    val accent = Color(prefs.accent)
+    // The palette of the five collections; a custom accent rides the standard shell.
+    val palette = prefs.resolvedPalette()
+    val custom = if (palette == null) Color(prefs.accent) else null
+    val base = palette ?: FxPalette.MINIMAL
     val scheme = remember(prefs, systemDark, anim) {
         when (prefs.skin) {
-            Skin.SYSTEM -> if (systemDark) fxDarkScheme(accent) else fxLightScheme(accent)
-            Skin.LIGHT -> fxLightScheme(accent)
-            Skin.DARK -> fxDarkScheme(accent)
-            Skin.AMOLED -> fxDarkScheme(accent, amoled = true)
-            Skin.MONO -> fxDarkScheme(Color(0xFFE8E8E8), amoled = true)
+            Skin.SYSTEM -> if (systemDark) fxPaletteScheme(base, dark = true, custom = custom) else fxPaletteScheme(base, dark = false, custom = custom)
+            Skin.LIGHT -> fxPaletteScheme(base, dark = false, custom = custom)
+            Skin.DARK -> fxPaletteScheme(base, dark = true, custom = custom)
+            Skin.AMOLED -> fxPaletteScheme(base, dark = true, amoled = true, custom = custom)
+            Skin.MONO -> fxPaletteScheme(FxPalette.MINIMAL, dark = true, amoled = true)
         }
     }
-    val colors = remember(scheme, prefs, anim) { fxSxFor(scheme, prefs, anim) }
+    val darkMode = when (prefs.skin) {
+        Skin.SYSTEM -> systemDark
+        Skin.LIGHT -> false
+        else -> true
+    }
+    val tones = remember(base, darkMode, custom) { fxTones(base, darkMode, custom) }
+    val colors = remember(scheme, prefs, anim, tones) { fxSxFor(scheme, prefs, anim, tones) }
     // Every page (including the engine settings and tool pages) draws with these colours.
     remember(colors) { com.uacspoofer.mobile.ui.theme.UacThemeState.override = colors.toPagePalette(); 0 }
     val typography = remember { fxTypography() }

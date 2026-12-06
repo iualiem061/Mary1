@@ -23,11 +23,13 @@ import org.robolectric.annotation.Config
 class ShellShots {
     @get:Rule val rule = createComposeRule()
 
-    private fun shot(name: String, dark: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
-        // Skin is set before the first frame: switching it during composition re-keyed the map
-        // raster mid-shot and the dark home could be captured before its bitmap landed.
+    private fun shot(name: String, dark: Boolean = false, palette: FxPalette? = null, content: @androidx.compose.runtime.Composable () -> Unit) {
+        // Skin + palette are set before the first frame: switching during composition re-keyed
+        // the map raster mid-shot and the dark home could be captured before its bitmap landed.
         val app = org.robolectric.RuntimeEnvironment.getApplication()
-        ShellPrefsStore.get(app).update { it.copy(skin = if (dark) Skin.DARK else Skin.LIGHT) }
+        ShellPrefsStore.get(app).update {
+            it.copy(skin = if (dark) Skin.DARK else Skin.LIGHT, palette = palette?.name ?: FxPalette.MINIMAL.name)
+        }
         rule.setContent {
             SimorghShellTheme {
                 val sx = LocalSx.current
@@ -70,4 +72,13 @@ class ShellShots {
     @Test fun speed() = shot("speed") { SpeedTab() }
     @Test fun personalize() = shot("personalize") { PersonalizeScreen({}) }
     @Test fun profile() = shot("profile") { ProfileTab({}, {}) }
+
+    /** The palette collections of the reference sheet, rendered on the home. */
+    @Test fun homeForestDark() = shot("home-forest-dark", dark = true, palette = FxPalette.FOREST) { home(ConnectionState.CONNECTED)() }
+    @Test fun homeFusionDark() = shot("home-fusion-dark", dark = true, palette = FxPalette.FUSION) { home(ConnectionState.CONNECTED)() }
+    @Test fun homeTitaniumDark() = shot("home-titanium-dark", dark = true, palette = FxPalette.TITANIUM) { home(ConnectionState.DISCONNECTED)() }
+    @Test fun homeLuxuryLight() = shot("home-luxury-light", dark = false, palette = FxPalette.LUXURY) { home(ConnectionState.CONNECTED)() }
+    @Test fun homeOceanLight() = shot("home-ocean-light", dark = false, palette = FxPalette.OCEAN) { home(ConnectionState.DISCONNECTED)() }
+    @Test fun homeLavenderDark() = shot("home-lavender-dark", dark = true, palette = FxPalette.LAVENDER) { home(ConnectionState.DISCONNECTED)() }
+    @Test fun personalizeFusion() = shot("personalize-fusion", dark = true, palette = FxPalette.FUSION) { PersonalizeScreen({}) }
 }
