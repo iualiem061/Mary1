@@ -1,4 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
+
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -250,9 +253,15 @@ internal fun ReportPage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
 
 @Composable
 private fun SmallAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    val sx = LocalSx.current
-    Box(Modifier.size(40.dp).clip(CircleShape).background(sx.accent.copy(alpha = 0.12f)).sxClick(onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = sx.accent, modifier = Modifier.size(20.dp))
+    androidx.compose.material3.FilledIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Icon(icon, label, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -311,47 +320,72 @@ internal fun SharePage(onBack: () -> Unit) {
 
 @Composable
 private fun ShareRow(code: String?, title: String, subtitle: String, onCopy: () -> Unit, onQr: () -> Unit, onShare: () -> Unit) {
-    val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxCard(sx).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (code != null) FlagBox(code, 24.dp) else IconBox(Icons.Outlined.Link, size = 36.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            SText(title, size = 14.5.sp, weight = FontWeight.SemiBold)
-            SText(subtitle, size = 12.sp, color = sx.textDim, ltr = true)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            SmallAction(Icons.Outlined.ContentCopy, "کپی", onCopy)
-            SmallAction(Icons.Outlined.QrCode2, "QR", onQr)
-            SmallAction(Icons.Outlined.Share, "اشتراک", onShare)
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (code != null) FlagBox(code, 24.dp) else IconBox(Icons.Outlined.Link, size = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                androidx.compose.material3.Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+                androidx.compose.material3.Text(subtitle, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                SmallAction(Icons.Outlined.ContentCopy, "کپی", onCopy)
+                SmallAction(Icons.Outlined.QrCode2, "QR", onQr)
+                SmallAction(Icons.Outlined.Share, "اشتراک", onShare)
+            }
         }
     }
 }
 
 @Composable
 internal fun EmptyState(text: String) {
-    val sx = LocalSx.current
-    Box(Modifier.fillMaxWidth().sxCard(sx).padding(20.dp), contentAlignment = Alignment.Center) {
-        SText(text, size = 13.5.sp, color = sx.textDim, maxLines = 4)
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Text(
+                text,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+                maxLines = 4,
+            )
+        }
     }
 }
 
 @Composable
 internal fun QrDialog(title: String, text: String, onDismiss: () -> Unit) {
-    val sx = LocalSx.current
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val bitmap = remember(text) { PhoneImportQr.bitmap(text, 640)?.asImageBitmap() }
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(sx.surface).padding(20.dp),
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.surfaceContainerHigh)
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SText(title, size = 16.sp, weight = FontWeight.Bold)
+            androidx.compose.material3.Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(14.dp))
             if (bitmap != null) {
                 Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp)) {
                     Image(bitmap, "QR", Modifier.size(240.dp))
                 }
             } else {
-                SText("این متن برای QR بیش از حد بلند است.", color = sx.textDim)
+                androidx.compose.material3.Text(
+                    "این متن برای QR بیش از حد بلند است.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
             }
             Spacer(Modifier.height(14.dp))
             SButton("بستن", onDismiss, primary = false, modifier = Modifier.fillMaxWidth())

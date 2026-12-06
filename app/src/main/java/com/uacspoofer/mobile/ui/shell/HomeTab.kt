@@ -1,48 +1,65 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
 
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -57,20 +74,19 @@ import com.uacspoofer.mobile.engine.pow.PowEngineStore
 import com.uacspoofer.mobile.simorgh.CurrentLocation
 import com.uacspoofer.mobile.simorgh.ExitIpChecker
 import com.uacspoofer.mobile.simorgh.LocationState
-import com.uacspoofer.mobile.simorgh.RecentLocation
 import com.uacspoofer.mobile.simorgh.SmartLocation
 import com.uacspoofer.mobile.simorgh.countryName
 import com.uacspoofer.mobile.simorgh.engineDisplayName
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /*
- * FX AURORA HOME — the level-6 mission deck.
+ * FX MATERIAL HOME — the Material 3 hero screen.
  *
- * The screen is one composition over a drifting aurora stage: the brand row, the Portal
- * (a perspective ring tunnel that IS the connect control) with the giant status word
- * overlapping its lower rings, the frosted flight strip (the selected location) and the
- * three-cell telemetry read-out. No cards, no feed — the atmosphere is the surface.
+ * Structure: brand header with the live status chip; the hero status surface (the one
+ * large container of the app — display-scale status word, supporting line, connect
+ * progress); the location surface; and the three-cell telemetry band. Every element is
+ * an M3 component: surfaces on container levels, buttons with the scheme's roles,
+ * emphasis typography for the status word, spring motion on the connect control.
  */
 
 @Composable
@@ -80,42 +96,24 @@ fun HomeTab(
     onConnect: () -> Unit,
     onOpenLocations: () -> Unit,
     onOpenEngines: () -> Unit,
-    contentPadding: PaddingValues,
-    topInset: Dp = 0.dp,
 ) {
-    val sx = LocalSx.current
     val location by LocationState.current.collectAsStateWithLifecycle()
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
-        Modifier.fillMaxSize().auroraDrift(sx).padding(contentPadding),
+        Modifier
+            .fillMaxSize()
+            .padding(top = top + 6.dp, start = 16.dp, end = 16.dp, bottom = bottom + 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         HomeHeader(state)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                // The tunnel sizes to the room the stage has, and shrinks a little while
-                // connecting so the live connect steps below the headline always clear
-                // the flight strip. The cluster anchors low: the instrument sits over
-                // its data, and the slack stays at the top as aurora sky.
-                val scale = if (state == ConnectionState.CONNECTING) 0.86f else 1f
-                val d = minOf(maxWidth * 0.94f, maxHeight * 0.66f).coerceIn(250.dp, 376.dp) * scale
-                val density = LocalDensity.current
-                Box(Modifier.align(Alignment.Center).offset(y = 26.dp).size(d)) {
-                    Portal(state = state, diameter = d, onClick = onPrimary)
-                    // The giant status word sits ON the tunnel's lower rings —
-                    // editorial depth: type over instrument, scrimmed for contrast.
-                    Column(
-                        Modifier
-                            .align(Alignment.Center)
-                            .offset { IntOffset(0, (with(density) { d.toPx() } * 0.30f).roundToInt()) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        StatusHeadline(state)
-                    }
-                }
-            }
+        Spacer(Modifier.height(18.dp))
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            HeroStatus(state = state, onPrimary = onPrimary)
         }
-        FlightStrip(state, location, onOpenLocations)
+        Spacer(Modifier.height(14.dp))
+        LocationBand(state, location, onOpenLocations)
         Spacer(Modifier.height(12.dp))
         TelemetryRow(state, location, onOpenEngines)
     }
@@ -123,86 +121,205 @@ fun HomeTab(
 
 // ---------------------------------------------------------------- header
 
-/** Cockpit brand row: wordmark, the signal LED, the skin toggle. */
+/** Brand row: logo, wordmark, the live status chip, the skin toggle. */
 @Composable
 private fun HomeHeader(state: ConnectionState) {
-    val sx = LocalSx.current
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.foundation.Image(
+        Image(
             androidx.compose.ui.res.painterResource(R.drawable.brand_logo), null,
-            Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)),
         )
-        Spacer(Modifier.width(10.dp))
-        SText("FX VPN", size = 17.sp, weight = FontWeight.SemiBold)
+        Spacer(Modifier.width(12.dp))
+        Text("FX VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
         Spacer(Modifier.weight(1f))
-        SignalLed(state)
-        Spacer(Modifier.width(10.dp))
-        RoundIconButtonFlat(
-            Icons.Outlined.Palette,
-            { ShellPrefsStore.get(context).toggleTheme() },
-            size = 36.dp,
-            description = "تغییر پوسته",
-            iconSize = 18.dp,
-        )
-    }
-}
-
-/** The signal lamp: a coloured dot in a hairline ring with a micro-caps caption. */
-@Composable
-private fun SignalLed(state: ConnectionState) {
-    val sx = LocalSx.current
-    val (color, label) = when (state) {
-        ConnectionState.CONNECTED -> sx.good to "امن"
-        ConnectionState.CONNECTING -> sx.accent to "در حال اتصال"
-        ConnectionState.DISCONNECTING -> sx.warn to "در حال قطع"
-        ConnectionState.ERROR -> sx.bad to "خطا"
-        else -> sx.bad to "خاموش"
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(14.dp).clip(CircleShape).border(1.dp, sx.hairline, CircleShape), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(6.dp).background(color, CircleShape))
+        StatusChip(state)
+        Spacer(Modifier.width(6.dp))
+        IconButton(onClick = { ShellPrefsStore.get(context).toggleTheme() }) {
+            Icon(Icons.Outlined.Palette, "تغییر پوسته")
         }
-        Spacer(Modifier.width(7.dp))
-        SText(label, size = 11.5.sp, weight = FontWeight.SemiBold, color = color)
     }
 }
 
-// ---------------------------------------------------------------- status word
-
-/** The giant status word: 40sp Medium over the tunnel — the screen's voice. */
+/** The status assist chip: a tonal capsule with a state dot and label. */
 @Composable
-private fun StatusHeadline(state: ConnectionState) {
-    val sx = LocalSx.current
-    val (head, sub) = when (state) {
-        ConnectionState.CONNECTED -> "متصل و امن" to "تونل فعال است؛ داده‌های شما رمزنگاری می‌شود"
-        ConnectionState.CONNECTING -> "در حال برقراری" to "در حال آمدن از داخل تونل…"
-        ConnectionState.DISCONNECTING -> "در حال قطع" to null
-        ConnectionState.ERROR -> "اتصال برقرار نشد" to "دوباره لمس کنید یا موتور دیگری را امتحان کنید"
-        else -> "محافظت خاموش" to "دایره را لمس کنید تا تونل بالا بیاید"
+private fun StatusChip(state: ConnectionState) {
+    val scheme = MaterialTheme.colorScheme
+    val (color, label) = statusColor(state)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = when (state) {
+            ConnectionState.CONNECTED -> scheme.secondaryContainer
+            ConnectionState.ERROR -> scheme.errorContainer
+            else -> scheme.surfaceContainerHigh
+        },
+        contentColor = when (state) {
+            ConnectionState.CONNECTED -> scheme.onSecondaryContainer
+            ConnectionState.ERROR -> scheme.onErrorContainer
+            else -> scheme.onSurfaceVariant
+        },
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+            Spacer(Modifier.width(7.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
-    androidx.compose.material3.Text(
-        head,
-        style = TextStyle(
-            fontFamily = Vazir,
-            fontSize = 42.sp * sx.textScale,
-            fontWeight = FontWeight.Medium,
-            color = if (state == ConnectionState.CONNECTED) lerp(sx.text, sx.accent, 0.28f) else sx.text,
-            textAlign = TextAlign.Center,
-        ),
+}
+
+@Composable
+private fun statusColor(state: ConnectionState): Pair<Color, String> = when (state) {
+    ConnectionState.CONNECTED -> Color(0xFF57D97A) to "امن"
+    ConnectionState.CONNECTING -> MaterialTheme.colorScheme.primary to "در حال اتصال"
+    ConnectionState.DISCONNECTING -> Color(0xFFFFB74D) to "در حال قطع"
+    ConnectionState.ERROR -> MaterialTheme.colorScheme.error to "خطا"
+    else -> Color(0xFF8A93A3) to "خاموش"
+}
+
+// ---------------------------------------------------------------- hero
+
+/**
+ * The hero surface: the one large container of the app. The status word is display-scale
+ * emphasized type; the connect control is a full M3 button that morphs by state.
+ */
+@Composable
+private fun HeroStatus(state: ConnectionState, onPrimary: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val accent = when (state) {
+        ConnectionState.CONNECTED -> scheme.primary
+        ConnectionState.ERROR -> scheme.error
+        ConnectionState.CONNECTING -> scheme.primary
+        else -> scheme.onSurface
+    }
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-    )
-    if (sub != null) SText(sub, size = 12.5.sp, color = lerp(sx.textDim, sx.text, 0.55f), align = TextAlign.Center, maxLines = 2)
-    if (state == ConnectionState.CONNECTING) ConnectStep(locationState())
+        shape = RoundedCornerShape(28.dp),
+        color = scheme.surfaceContainerLow,
+        contentColor = scheme.onSurface,
+        tonalElevation = 0.dp,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val (head, sub) = statusCopy(state)
+            Text(
+                head,
+                style = MaterialTheme.typography.displaySmall.fxEmphasized(),
+                color = accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (sub != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    sub,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (state == ConnectionState.CONNECTING) {
+                Spacer(Modifier.height(12.dp))
+                ConnectProgress()
+            }
+            Spacer(Modifier.height(24.dp))
+            ConnectControl(state, onPrimary)
+        }
+    }
 }
 
+/** The M3 connect control — the screen's action, morphing by state with spring motion. */
 @Composable
-private fun locationState(): CurrentLocation = LocationState.current.collectAsStateWithLifecycle().value
+private fun ConnectControl(state: ConnectionState, onPrimary: () -> Unit) {
+    val anim = LocalSx.current.anim != AnimLevel.OFF
+    AnimatedContent(
+        targetState = state,
+        transitionSpec = {
+            (scaleIn(FxMotion.fast(anim)) + fadeIn(FxMotion.effects(anim))) togetherWith fadeOut(FxMotion.effects(anim))
+        },
+        label = "connect-control",
+    ) { s ->
+        val shape = RoundedCornerShape(16.dp)
+        when (s) {
+            ConnectionState.CONNECTED -> FilledTonalButton(
+                onClick = onPrimary,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = shape,
+                colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            ) {
+                Icon(Icons.Filled.StopCircle, null, Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("قطع اتصال", style = MaterialTheme.typography.titleMedium)
+            }
+            ConnectionState.CONNECTING -> Surface(
+                shape = shape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        "در حال اتصال…",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            ConnectionState.ERROR -> Button(
+                onClick = onPrimary,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = shape,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+            ) {
+                Icon(Icons.Outlined.Replay, null, Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("تلاش دوباره", style = MaterialTheme.typography.titleMedium)
+            }
+            else -> Button(
+                onClick = onPrimary,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = shape,
+            ) {
+                Icon(Icons.Filled.PowerSettingsNew, null, Modifier.size(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Text("اتصال", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
 
-/** Live connect progress: engine, step counter, seconds. One dim line, no chrome. */
+private fun statusCopy(state: ConnectionState): Pair<String, String?> = when (state) {
+    ConnectionState.CONNECTED -> "متصل و امن" to "تونل فعال است؛ داده‌های شما رمزنگاری می‌شود"
+    ConnectionState.CONNECTING -> "در حال برقراری" to "در حال آمدن از داخل تونل…"
+    ConnectionState.DISCONNECTING -> "در حال قطع" to null
+    ConnectionState.ERROR -> "اتصال برقرار نشد" to "دوباره لمس کنید یا موتور دیگری را امتحان کنید"
+    else -> "محافظت خاموش" to "دکمه را لمس کنید تا تونل بالا بیاید"
+}
+
+// ---------------------------------------------------------------- connect progress
+
+/** Live connect progress: engine, step counter, seconds. */
 @Composable
-private fun ConnectStep(location: CurrentLocation) {
-    val sx = LocalSx.current
+private fun ConnectProgress() {
+    val scheme = MaterialTheme.colorScheme
+    val location by LocationState.current.collectAsStateWithLifecycle()
     val auto by com.uacspoofer.mobile.simorgh.auto.AutoConnector.progress.collectAsStateWithLifecycle()
     val engine = auto.engine ?: location.engine
     val tor by com.uacspoofer.mobile.engine.tor.TorStatusStore.status.collectAsStateWithLifecycle()
@@ -233,10 +350,35 @@ private fun ConnectStep(location: CurrentLocation) {
         if (percent > 0) append(" · $percent٪")
         append(" · $seconds ثانیه")
     }
-    SText(text, size = 12.5.sp, color = sx.textDim)
-    val stepLine = step.lineSequence().firstOrNull().orEmpty().trim().take(60)
-    if (stepLine.isNotEmpty()) SText(stepLine, size = 11.5.sp, color = sx.textFaint)
-    if (seconds >= 5) SText("لطفاً صبر کنید؛ اتصال در ایران ممکن است تا یک دقیقه طول بکشد.", size = 11.5.sp, color = sx.textFaint)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        val stepLine = step.lineSequence().firstOrNull().orEmpty().trim().take(60)
+        if (stepLine.isNotEmpty()) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                stepLine,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.outline,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+        if (seconds >= 5) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "لطفاً صبر کنید؛ اتصال در ایران ممکن است تا یک دقیقه طول بکشد.",
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.outline,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 /** Real engine name, with the PoW exit mode resolved. */
@@ -248,17 +390,17 @@ internal fun engineName(engine: EngineMode): String {
     return engineDisplayName(engine, pow.exitMode)
 }
 
-// ---------------------------------------------------------------- flight strip
+// ---------------------------------------------------------------- location band
 
 private fun placeLabel(code: String, city: String?): String {
     val country = countryName(code)
     return if (!city.isNullOrBlank() && country.isNotEmpty()) "$country - $city" else country
 }
 
-/** The selected location as a frosted flight strip — one capsule, the only raised piece. */
+/** The selected location as a tonal band — flag, labels, chevron. */
 @Composable
-private fun FlightStrip(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
-    val sx = LocalSx.current
+private fun LocationBand(state: ConnectionState, location: CurrentLocation, onOpenLocations: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val code = location.stickyCode
     val mismatch = location.exitMismatchCode
@@ -280,53 +422,47 @@ private fun FlightStrip(state: ConnectionState, location: CurrentLocation, onOpe
         mismatch.isNotEmpty() -> { title = placeLabel(code, null); subtitle = "مکان انتخاب‌شده · خروجی واقعی: ${countryName(mismatch)}" }
         else -> { title = placeLabel(code, city); subtitle = if (state == ConnectionState.CONNECTED && !location.showingSelection) "مکان فعلی" else "مکان انتخاب‌شده" }
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        sx.surface.copy(alpha = if (sx.light) 0.78f else 0.62f),
-                        sx.surfaceHigh.copy(alpha = if (sx.light) 0.62f else 0.42f),
-                    ),
-                ),
-                RoundedCornerShape(18.dp),
-            )
-            .border(1.dp, sx.hairline, RoundedCornerShape(18.dp))
-            .sxClick(onOpenLocations)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        onClick = onOpenLocations,
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerHigh,
+        contentColor = scheme.onSurface,
     ) {
-        if (smart) {
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).border(1.dp, sx.hairline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { androidx.compose.material3.Icon(Icons.Outlined.Public, null, tint = sx.accent, modifier = Modifier.size(20.dp)) }
-        } else {
-            FlagBox(code, 26.dp)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (smart) {
+                Surface(shape = CircleShape, color = scheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Public, null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
+                    }
+                }
+            } else {
+                FlagBox(code, 26.dp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleMedium.fxEmphasized(), maxLines = 1)
+            }
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null,
+                tint = scheme.primary, modifier = Modifier.size(24.dp),
+            )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            SText(subtitle, size = 11.sp, color = sx.textDim)
-            SText(title, size = 16.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
-        }
-        androidx.compose.material3.Icon(
-            Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null,
-            tint = sx.accent, modifier = Modifier.size(24.dp),
-        )
     }
 }
 
 // ---------------------------------------------------------------- telemetry
 
 /**
- * The live telemetry read-out: session clock, today's traffic, the engine — three
- * instrument cells on one line, divided by thin vertical rules.
+ * The live telemetry band: session clock, today's traffic, the engine — three cells
+ * on a tonal surface, divided by hairlines.
  */
 @Composable
 private fun TelemetryRow(state: ConnectionState, location: CurrentLocation, onOpenEngines: () -> Unit) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val usage by remember(context) { com.uacspoofer.mobile.vpn.DailyTrafficStore.get(context) }.usage.collectAsStateWithLifecycle()
     val today by remember { androidx.compose.runtime.derivedStateOf { usage.firstOrNull { it.epochDay == com.uacspoofer.mobile.vpn.DailyTrafficStore.today() }?.totalBytes ?: 0L } }
@@ -335,43 +471,35 @@ private fun TelemetryRow(state: ConnectionState, location: CurrentLocation, onOp
     val live = state == ConnectionState.CONNECTED || state == ConnectionState.CONNECTING
     val engineLabel = if (auto.enabled && !live) "Auto" else engineName(location.engine)
 
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        TelemetryCell("جلسه", Modifier.weight(1f)) { SessionClock() }
-        TelemetrySep()
-        TelemetryCell("موتور", Modifier.weight(1.2f).sxClick(onOpenEngines)) {
-            SText(engineLabel, size = 14.5.sp, weight = FontWeight.SemiBold, ltr = true, maxLines = 1)
-        }
-        TelemetrySep()
-        TelemetryCell("مصرف امروز", Modifier.weight(1f)) {
-            SText("$v $u", size = 14.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
+    Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            TelemetryCell("جلسه", Modifier.weight(1f)) { SessionClock() }
+            Box(Modifier.width(1.dp).height(34.dp).background(scheme.outlineVariant))
+            TelemetryCell("موتور", Modifier.weight(1.2f).clickable(onClick = onOpenEngines)) {
+                Text(engineLabel, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
+            Box(Modifier.width(1.dp).height(34.dp).background(scheme.outlineVariant))
+            TelemetryCell("مصرف امروز", Modifier.weight(1f)) {
+                Text("$v $u", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
 private fun TelemetryCell(label: String, modifier: Modifier, value: @Composable () -> Unit) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Column(modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        androidx.compose.material3.Text(
+        Text(
             label,
-            style = TextStyle(
-                fontFamily = Vazir,
-                fontSize = 9.5.sp * sx.textScale,
-                fontWeight = FontWeight.SemiBold,
-                color = sx.textFaint,
-                textAlign = TextAlign.Center,
-                letterSpacing = 1.5.sp,
-            ),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+            color = scheme.outline,
+            textAlign = TextAlign.Center,
             maxLines = 1,
         )
         Spacer(Modifier.height(4.dp))
         value()
     }
-}
-
-@Composable
-private fun TelemetrySep() {
-    Box(Modifier.width(1.dp).height(30.dp).background(LocalSx.current.hairline))
 }
 
 /**
@@ -391,21 +519,23 @@ private fun SessionClock() {
             }
         }
     }
-    SText(sessionClockText(start, now), size = 14.5.sp, weight = FontWeight.SemiBold, ltr = true)
+    Text(
+        sessionClockText(start, now),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+    )
 }
 
 // ---------------------------------------------------------------- legacy helpers (kept for compatibility)
 
-/**
- * What «مکان اخیر» shows: the place used BEFORE the current connection.
- */
-internal data class RecentPlace(val code: String, val title: String, val entry: RecentLocation)
+/** What «مکان اخیر» shows: the place used BEFORE the current connection. */
+internal data class RecentPlace(val code: String, val title: String, val entry: com.uacspoofer.mobile.simorgh.RecentLocation)
 
 internal fun recentPlace(
-    items: List<RecentLocation>,
+    items: List<com.uacspoofer.mobile.simorgh.RecentLocation>,
     homeCode: String,
     connected: Boolean = false,
-    engineLabel: (EngineMode) -> String = { engineDisplayName(it) },
+    engineLabel: (EngineMode) -> String = { com.uacspoofer.mobile.simorgh.engineDisplayName(it) },
 ): RecentPlace? {
     val home = homeCode.uppercase()
     val previous = if (connected) items.drop(1) else items
@@ -414,7 +544,7 @@ internal fun recentPlace(
     val picked = r.selectedCode.uppercase().takeIf { it.length == 2 && it != home }
     val code = if (r.engine == EngineMode.UAC_DIRECT) null else exit ?: picked
     return when {
-        code != null -> RecentPlace(code, countryName(code).ifEmpty { code }, r)
+        code != null -> RecentPlace(code, com.uacspoofer.mobile.simorgh.countryName(code).ifEmpty { code }, r)
         r.profileName.isNotBlank() -> RecentPlace("", r.profileName, r)
         r.engine == EngineMode.UAC_DIRECT -> RecentPlace("", "مستقیم (بدون سرور)", r)
         else -> RecentPlace("", engineLabel(r.engine), r)

@@ -1,4 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
+
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -75,19 +78,19 @@ internal fun RouteHost(
     onOpen: (Route) -> Unit,
     onConnect: () -> Unit,
     onSwitchProfile: () -> Unit,
-    topInset: androidx.compose.ui.unit.Dp,
-    bottomInset: androidx.compose.ui.unit.Dp,
+    topInset: androidx.compose.ui.unit.Dp = 0.dp,
+    bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
-    val sx = LocalSx.current
-    val pagePadding = remember(topInset, bottomInset) {
-        PaddingValues(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp)
-    }
-    Box(Modifier.fillMaxSize().sxBackdrop(sx)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.background),
+    ) {
         when (route) {
             // One screen for every way in (home location card, servers button, profile).
-            Route.LOCATIONS, Route.SERVERS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding)
-            Route.PERSONALIZE -> PersonalizeScreen(onBack = onBack, contentPadding = pagePadding)
-            Route.GUIDE -> GuidePage(onBack = onBack, onOpen = onOpen, topInset = topInset, bottomInset = bottomInset)
+            Route.LOCATIONS, Route.SERVERS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, )
+            Route.PERSONALIZE -> PersonalizeScreen(onBack = onBack, )
+            Route.GUIDE -> GuidePage(onBack = onBack, onOpen = onOpen)
             Route.SETTINGS -> com.uacspoofer.mobile.ui.SettingsScreen(onBack = onBack, onOpen = onOpen)
             Route.AUTO_SETTINGS -> AutoSettingsPage(onBack = onBack)
             Route.SUPPORT -> SupportPage(onBack = onBack, onOpen = onOpen)
@@ -95,13 +98,13 @@ internal fun RouteHost(
             Route.SHARE -> SharePage(onBack = onBack)
             Route.BATTERY -> BatteryPage(onBack = onBack)
             // Configs, subscriptions and every engine's country list are the same servers screen.
-            Route.CONFIGS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding, initialTab = SERVERS_TAB_PRIVATE, closeOnPick = false)
-            Route.TOR_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.TOR_WEBTUNNEL)
-            Route.POW_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.UAC_POW)
-            Route.FOXY_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.FOXY_FIREFOX)
+            Route.CONFIGS -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, initialTab = SERVERS_TAB_PRIVATE, closeOnPick = false)
+            Route.TOR_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.TOR_WEBTUNNEL)
+            Route.POW_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.UAC_POW)
+            Route.FOXY_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.FOXY_FIREFOX)
             Route.WIREGUARD -> WindscribePage(onBack = onBack, onConnect = onConnect, onProton = { onOpen(Route.PROTON_SIGN_IN) })
             Route.GEPH -> GephPage(onBack = onBack, onConnect = onConnect, onOpenCountries = { onOpen(Route.GEPH_COUNTRIES) })
-            Route.GEPH_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, contentPadding = pagePadding, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.GEPH)
+            Route.GEPH_COUNTRIES -> ServersTab(state = state, onConnect = onConnect, onOpen = onOpen, onBack = onBack, initialTab = SERVERS_TAB_ALL, initialEngine = EngineMode.GEPH)
             Route.FIREFOX -> FirefoxPage(onBack = onBack, onOpenCountries = { onOpen(Route.FOXY_COUNTRIES) })
             Route.APP_BYPASS -> SplitTunnelPage(onBack = onBack)
             Route.LIVE_LOGS -> LiveLogPage(onBack = onBack)
@@ -165,18 +168,19 @@ internal fun currentEngineMode(): EngineMode {
 
 /** The guide as a full-screen page over the shell: a compact back row, then the guide body. */
 @Composable
-private fun GuidePage(onBack: () -> Unit, onOpen: (Route) -> Unit, topInset: androidx.compose.ui.unit.Dp, bottomInset: androidx.compose.ui.unit.Dp) {
+private fun GuidePage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
+    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars
+        .asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topInset + 6.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = topInset + 2.dp)) {
             RoundIconButtonFlat(
                 androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBack,
-                onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت",
+                onBack, description = "بازگشت",
             )
         }
         GuideTab(
             onOpen = onOpen,
             onOpenEngines = { onOpen(Route.AUTO_SETTINGS) },
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = bottomInset + 24.dp),
         )
     }
 }

@@ -1,18 +1,12 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
+
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,12 +15,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,30 +28,38 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,14 +67,14 @@ import androidx.compose.ui.unit.sp
 
 /*
  * Shared page blocks for every full-screen page of the app (settings, engine settings,
- * tools, support, guide) — restyled to the FX Vista language:
- * a large collapsing quiet title, FLAT groups (hairlines, no container cards),
- * ghost icon circles, flat rectangular primary buttons, underline segmented controls.
+ * tools, support, guide) — Material 3 components, M3 patterns only:
+ * grouped tonal lists (surface containers, inset dividers), the M3 switch, segmented
+ * buttons, outlined text fields, radio rows, filled and tonal buttons.
  */
 
 /**
- * Page with a large title that collapses into a compact bar as the body scrolls, and a
- * scrolling body. Draws its own status/nav bar padding.
+ * Page with a Material 3 collapsing title bar (medium top app bar that exits on scroll)
+ * and a scrolling body. Draws its own status/nav bar padding.
  */
 @Composable
 internal fun SubPage(
@@ -86,70 +86,44 @@ internal fun SubPage(
     spacing: Dp = 14.dp,
     content: LazyListScope.() -> Unit,
 ) {
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val collapsed by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40 } }
-    Column(Modifier.fillMaxSize()) {
-        CollapsingHeader(title, subtitle, collapsed, onBack, Modifier.padding(top = top), actions)
+    val scroll = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        state = androidx.compose.material3.rememberTopAppBarState(),
+    )
+    androidx.compose.material3.Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scroll.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            androidx.compose.material3.MediumTopAppBar(
+                title = { Text(title, style = MaterialTheme.typography.headlineSmall.fxEmphasized(), maxLines = 1) },
+                navigationIcon = {
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, "بازگشت")
+                    }
+                },
+                actions = { actions() },
+                scrollBehavior = scroll,
+                colors = androidx.compose.material3.TopAppBarDefaults.mediumTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+            )
+        },
+    ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = bottom + 28.dp),
+            contentPadding = PaddingValues(
+                start = 18.dp,
+                end = 18.dp,
+                top = padding.calculateTopPadding(),
+                bottom = bottom + 28.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
-    }
-}
-
-/** Large title when open, compact title bar once the user scrolls into the content. */
-@Composable
-private fun CollapsingHeader(
-    title: String,
-    subtitle: String?,
-    collapsed: Boolean,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val sx = LocalSx.current
-    val anim = sx.anim != AnimLevel.OFF
-    Box(modifier.fillMaxWidth().height(if (subtitle.isNullOrBlank()) 64.dp else 78.dp)) {
-        AnimatedContent(
-            targetState = collapsed,
-            transitionSpec = {
-                if (targetState) {
-                    (slideInVertically(FxMotion.standard(anim)) { -it } + fadeIn(FxMotion.effects(anim))) togetherWith fadeOut(FxMotion.effects(anim))
-                } else {
-                    fadeIn(FxMotion.effects(anim)) togetherWith (slideOutVertically(FxMotion.standard(anim)) { -it } + fadeOut(FxMotion.effects(anim)))
-                }
-            },
-            label = "collapse",
-        ) { small ->
-            if (small) {
-                Row(
-                    Modifier.fillMaxSize().padding(start = 6.dp, end = 10.dp, top = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
-                    Spacer(Modifier.width(10.dp))
-                    SText(title, size = 17.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f).semantics { heading() })
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
-                }
-            } else {
-                Row(
-                    Modifier.fillMaxSize().padding(start = 6.dp, end = 10.dp, top = 8.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        SText(title, size = 27.sp, weight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
-                        if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
-                }
-            }
-        }
     }
 }
 
@@ -162,24 +136,23 @@ internal fun PageHeader(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val sx = LocalSx.current
     Row(
         modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, size = 40.dp, iconSize = 20.dp, description = "بازگشت")
+        RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت")
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(title, size = 24.sp, weight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
-            if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
+            Text(title, style = MaterialTheme.typography.headlineSmall.fxEmphasized())
+            if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = LocalSx.current.textDim, maxLines = 2)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 
 /**
- * A titled Vista group: no container card — the micro-label section head, then the rows
- * straight on the stage (callers separate rows with [RowDivider]).
+ * A Material 3 settings group: a tonal container (surfaceContainerLow, 24dp corners)
+ * with rows separated by inset hairlines, under a micro section label.
  */
 @Composable
 internal fun SGroup(title: String? = null, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -187,14 +160,20 @@ internal fun SGroup(title: String? = null, modifier: Modifier = Modifier, footer
         if (title != null) {
             SectionTitle(title)
         }
-        Column(Modifier.fillMaxWidth(), content = content)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            content = content,
+        )
         if (footer != null) {
-            SText(footer, size = 12.sp, color = LocalSx.current.textFaint, maxLines = 4, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp))
+            SText(footer, size = 12.sp, color = LocalSx.current.textFaint, maxLines = 4, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
         }
     }
 }
 
-/** Flat row: ghost icon, title, subtitle, chevron — on the stage, not in a card. */
+/** M3 list row: tonal icon container, headline, supporting line, chevron. */
 @Composable
 internal fun SRow(
     icon: ImageVector?,
@@ -209,10 +188,11 @@ internal fun SRow(
 ) {
     val sx = LocalSx.current
     Row(
-        modifier.fillMaxWidth()
+        modifier
+            .fillMaxWidth()
             .then(if (onClick != null) Modifier.sxClick(onClick) else Modifier)
             .defaultMinSize(minHeight = 64.dp)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -237,12 +217,17 @@ internal fun SToggleRow(icon: ImageVector?, title: String, subtitle: String?, ch
     SRow(icon, title, subtitle, onClick = if (enabled) ({ onChange(!checked) }) else null, trailing = { SToggle(checked, onChange, enabled) })
 }
 
-/** Hairline inset to line up with the row text. */
+/** Inset hairline aligned with the row text (the M3 grouped-list divider). */
 @Composable
-internal fun RowDivider(inset: Dp = 56.dp) {
-    Box(Modifier.fillMaxWidth().padding(start = inset).height(1.dp).background(LocalSx.current.hairline.copy(alpha = 0.6f)))
+internal fun RowDivider(inset: Dp = 64.dp) {
+    HorizontalDivider(
+        modifier = Modifier.fillMaxWidth().padding(start = inset, end = 8.dp),
+        thickness = 1.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    )
 }
 
+/** Material 3 buttons: filled for the primary role, tonal for the secondary. */
 @Composable
 internal fun SButton(
     text: String,
@@ -253,57 +238,57 @@ internal fun SButton(
     icon: ImageVector? = null,
     color: Color? = null,
 ) {
-    val sx = LocalSx.current
-    val base = color ?: sx.accent
-    // Vista buttons: flat rectangles — filled for the primary role, hairline for secondary.
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier
-            .clip(shape)
-            .then(
-                if (primary && enabled) Modifier
-                    .background(base)
-                else Modifier
-                    .background(if (enabled) base.copy(alpha = if (sx.light) 0.08f else 0.12f) else sx.surfaceHigh)
-                    .border(1.dp, sx.hairline, shape)
-            )
-            .then(if (enabled) Modifier.sxClick(onClick) else Modifier)
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = 22.dp, vertical = 13.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = fgColor(sx, primary, enabled, color), modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
+    if (primary) {
+        Button(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth().height(52.dp),
+            enabled = enabled,
+            shape = RoundedCornerShape(16.dp),
+            colors = if (color != null) ButtonDefaults.buttonColors(containerColor = color) else ButtonDefaults.buttonColors(),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 13.dp),
+        ) {
+            if (icon != null) {
+                Icon(icon, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(text, style = MaterialTheme.typography.titleMedium)
         }
-        SText(text, size = 15.sp, weight = FontWeight.SemiBold, color = fgColor(sx, primary, enabled, color))
+    } else {
+        androidx.compose.material3.OutlinedButton(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth().height(52.dp),
+            enabled = enabled,
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 13.dp),
+        ) {
+            if (icon != null) {
+                Icon(icon, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(text, style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
-private fun fgColor(sx: SxColors, primary: Boolean, enabled: Boolean, color: Color?): Color = when {
-    !enabled -> sx.textFaint
-    primary -> if (color == null) sx.onAccent else Color.White
-    else -> sx.accent
-}
-
-/** Soft notice: an accent rule on the leading edge and the text — a quote, not a slab. */
+/** M3 tonal notice: a filled assist container with the tone icon. */
 @Composable
 internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = LocalSx.current.accent, icon: ImageVector = Icons.Outlined.Info) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.surfaceContainerHigh)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.width(3.dp).height(56.dp).background(tone))
-        Spacer(Modifier.width(12.dp))
-        Icon(icon, null, tint = tone, modifier = Modifier.size(19.dp).padding(top = 1.dp))
-        Spacer(Modifier.width(9.dp))
-        SText(text, size = 13.sp, color = sx.textDim, maxLines = 12, modifier = Modifier.weight(1f))
+        Icon(icon, null, tint = tone, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
+        SText(text, size = 13.sp, color = scheme.onSurfaceVariant, maxLines = 12, modifier = Modifier.weight(1f))
     }
 }
 
-/** Flat field: hairline panel, no fill. */
+/** Material 3 outlined text field with a placeholder. */
 @Composable
 internal fun SField(
     value: String,
@@ -313,96 +298,91 @@ internal fun SField(
     singleLine: Boolean = true,
     ltr: Boolean = false,
     number: Boolean = false,
-    minHeight: Dp = 52.dp,
+    minHeight: Dp = 56.dp,
     password: Boolean = false,
 ) {
-    val sx = LocalSx.current
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier.fillMaxWidth().clip(shape).background(Color.Transparent)
-            .border(1.dp, sx.hairline, shape)
-            .defaultMinSize(minHeight = minHeight)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (value.isEmpty()) SText(placeholder, size = 14.sp, color = sx.textFaint, maxLines = 2)
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = singleLine,
-            keyboardOptions = when {
-                password -> KeyboardOptions(keyboardType = KeyboardType.Password)
-                number -> KeyboardOptions(keyboardType = KeyboardType.Number)
-                else -> KeyboardOptions.Default
-            },
-            visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-            textStyle = TextStyle(
-                fontFamily = if (ltr) androidx.compose.ui.text.font.FontFamily.Monospace else Vazir,
-                fontSize = 14.sp * sx.textScale,
-                color = sx.text,
-                textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
-            ),
-            cursorBrush = SolidColor(sx.accent),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    val scheme = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier.fillMaxWidth().heightIn(min = minHeight),
+        singleLine = singleLine,
+        enabled = true,
+        placeholder = {
+            Text(
+                placeholder,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        },
+        keyboardOptions = when {
+            password -> KeyboardOptions(keyboardType = KeyboardType.Password)
+            number -> KeyboardOptions(keyboardType = KeyboardType.Number)
+            else -> KeyboardOptions.Default
+        },
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
+        ),
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = scheme.outlineVariant,
+            cursorColor = scheme.primary,
+        ),
+    )
 }
 
-/** Underline tabs: the Vista segmented control — a sliding accent rule under the active text. */
+/** Material 3 segmented buttons — the single-choice control. */
 @Composable
 internal fun <T> SSegmented(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    val sx = LocalSx.current
-    val anim = sx.anim != AnimLevel.OFF
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val n = options.size.coerceAtLeast(1)
-        val slotW = maxWidth / n
-        val ruleW = slotW * 0.44f
-        val travel = maxWidth - ruleW
-        val idx = options.indexOf(selected).coerceAtLeast(0)
-        val f = if (n > 1) idx / (n - 1f) else 0f
-        val ruleX by androidx.compose.animation.core.animateDpAsState(travel * f, animationSpec = FxSprings.fast(anim), label = "seg-rule")
-        Column(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth()) {
-                options.forEach { o ->
-                    val on = o == selected
-                    Box(
-                        Modifier.weight(1f).sxClick { onSelect(o) }.padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        SText(label(o), size = 13.5.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) sx.accent else sx.textDim)
-                    }
-                }
-            }
-            Box(Modifier.fillMaxWidth().height(2.dp).background(sx.hairline)) {
-                Box(Modifier.offset(x = ruleX).size(ruleW, 2.dp).background(sx.accent))
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+            ) {
+                Text(
+                    label(option),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
 
-/** Radio option row — flat, hairline style. */
+/** Radio option row — the M3 radio button with headline and supporting text. */
 @Composable
 internal fun SRadioRow(title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
-    val sx = LocalSx.current
-    Row(Modifier.fillMaxWidth().sxClick(onClick).padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                .border(1.5.dp, if (selected) sx.accent else sx.textFaint, androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { if (selected) Box(Modifier.size(10.dp).background(sx.accent, androidx.compose.foundation.shape.CircleShape)) }
-        Spacer(Modifier.width(12.dp))
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             SText(title, size = 15.5.sp, weight = FontWeight.Medium)
-            if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 3)
+            if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = scheme.onSurfaceVariant, maxLines = 3)
         }
     }
 }
 
-/** Small coloured tag on a hairline capsule. */
+/** Small coloured tag on a tonal capsule. */
 @Composable
 internal fun STag(text: String, color: Color = LocalSx.current.accent) {
-    val sx = LocalSx.current
-    Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(lerp(color, scheme.surfaceContainerHighest, 0.78f))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
         SText(text, size = 11.sp, color = color, weight = FontWeight.SemiBold)
     }
 }

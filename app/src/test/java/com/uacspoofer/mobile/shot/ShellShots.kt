@@ -46,7 +46,7 @@ class ShellShots {
     private val pad = PaddingValues(16.dp, 30.dp, 16.dp, 110.dp)
     private val homePad = PaddingValues(bottom = 24.dp)
 
-    private fun home(state: ConnectionState) = @androidx.compose.runtime.Composable { HomeTab(state, {}, {}, {}, {}, homePad, 24.dp) }
+    private fun home(state: ConnectionState) = @androidx.compose.runtime.Composable { HomeTab(state, {}, {}, {}, {}) }
 
     @Test fun home() = shot("home-light-off") { home(ConnectionState.DISCONNECTED)() }
     @Test fun homeConnecting() = shot("home-light-connecting") { home(ConnectionState.CONNECTING)() }
@@ -63,11 +63,11 @@ class ShellShots {
     }
     @Test fun shellFull() = shot("shell-light-full") { fullShell()() }
     @Test fun shellFullDark() = shot("shell-dark-full", dark = true) { fullShell()() }
-    @Test fun locations() = shot("locations") { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, androidx.compose.foundation.layout.PaddingValues(24.dp), initialTab = 1) }
-    @Test fun engines() = shot("engines") { EnginesScreen({}, {}, pad) }
-    @Test fun guide() = shot("guide") { GuideTab({}, {}, pad) }
-    @Test fun servers() = shot("servers") { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, pad) }
-    @Test fun speed() = shot("speed") { SpeedTab(pad) }
-    @Test fun personalize() = shot("personalize") { PersonalizeScreen({}, pad) }
-    @Test fun profile() = shot("profile") { ProfileTab({}, {}, pad) }
+    @Test fun locations() = shot("locations") { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 1) }
+    @Test fun engines() = shot("engines") { EnginesScreen({}, {}) }
+    @Test fun guide() = shot("guide") { GuideTab({}, {}) }
+    @Test fun servers() = shot("servers") { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}) }
+    @Test fun speed() = shot("speed") { SpeedTab() }
+    @Test fun personalize() = shot("personalize") { PersonalizeScreen({}) }
+    @Test fun profile() = shot("profile") { ProfileTab({}, {}) }
 }

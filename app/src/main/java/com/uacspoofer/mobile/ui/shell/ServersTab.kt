@@ -1,18 +1,23 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
+
 
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,45 +36,50 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NetworkPing
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,11 +87,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -111,10 +123,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /*
- * FX VISTA «مکان‌ها» — a typographic atlas. Rows sit straight on the stage, separated by
- * hairlines: naked flag, country in 16sp, the latency as a dot + number, the star as a
- * plain glyph. Expanded groups indent under a thin vertical guide line. Underline tabs
- * instead of pill cards; flat search line instead of a boxed field.
+ * FX MATERIAL «مکان‌ها» — the server atlas on the M3 system:
+ * a search field, scrollable M3 tab row, three-line list rows with ping capsules and
+ * star actions, tonal subscription headers with progress, the ping-all extended FAB,
+ * and every menu/sheet/dialog as the stock M3 pieces. All data behaviour is unchanged.
  */
 
 private enum class ServerTab(val fa: String) { FAST("پرسرعت‌ها"), ALL("همه"), PRIVATE("اشتراک خصوصی"), FAV("علاقه‌مندی‌ها"), RECENT("اخیر") }
@@ -157,17 +169,19 @@ internal fun ServersTab(
     onConnect: () -> Unit,
     onOpen: (Route) -> Unit,
     onBack: () -> Unit,
-    contentPadding: PaddingValues,
     initialTab: Int = 0,
     /** Picking a server returns to the previous screen (home), like a location picker. */
     closeOnPick: Boolean = true,
     initialExpanded: Set<String> = emptySet(),
     /** Opened as an engine's country picker: list only that engine's ways out. */
     initialEngine: EngineMode? = null,
-    /** False when shown as the Locations zone of the rail (no back button, the rail is the nav). */
+    /** False when shown as the Locations zone of the shell (no back button, the nav bar is the nav). */
     showBack: Boolean = true,
+    /** Extra insets from a route host (legacy); the zone mode passes none. */
+    contentPadding: androidx.compose.foundation.layout.PaddingValues? = null,
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     val scope = rememberCoroutineScope()
     val fastest by FastestRepository.state.collectAsStateWithLifecycle()
@@ -198,7 +212,7 @@ internal fun ServersTab(
     var refreshingAll by remember { mutableStateOf(false) }
     var sortByPing by rememberSaveable { mutableStateOf(true) }
     val wide = com.uacspoofer.mobile.ui.LocalWideShell.current
-    androidx.activity.compose.BackHandler(enabled = selecting) { selecting = false; marked = emptySet(); markedSubs = emptySet() }
+    BackHandler(enabled = selecting) { selecting = false; marked = emptySet(); markedSubs = emptySet() }
 
     fun reloadSubs() { scope.launch { subs = withContext(Dispatchers.IO) { runCatching { SubscriptionStore(context).all() }.getOrDefault(emptyList()) } } }
 
@@ -307,7 +321,7 @@ internal fun ServersTab(
             withContext(Dispatchers.IO) { com.uacspoofer.mobile.engine.geph.GephProbe.refreshExits(context) }
         }
     }
-    val groups by androidx.compose.runtime.produceState(emptyList<CountryGroup>(), fastest.rows, engineFilter, gephExits) {
+    val groups by produceState(emptyList<CountryGroup>(), fastest.rows, engineFilter, gephExits) {
         value = withContext(Dispatchers.Default) { buildGroups(context, fastest.rows, engineFilter) }
     }
     val q = query.trim()
@@ -334,23 +348,57 @@ internal fun ServersTab(
         onDelete = { row -> confirm = ManageConfirm.Profile(row.profileId, row.title) },
     )
 
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+        (contentPadding?.calculateTopPadding() ?: 0.dp)
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+        (contentPadding?.calculateBottomPadding() ?: 0.dp)
+    val listBottom = bottomInset + if (showBack) 24.dp else 12.dp
+
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = listBottom,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             item(key = "title") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (showBack) { RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت"); Spacer(Modifier.width(12.dp)) }
+                    if (showBack) {
+                        RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت")
+                        Spacer(Modifier.width(8.dp))
+                    }
                     ScreenTitle(
                         if (showBack) "سرورها و کانفیگ‌ها" else "مکان‌ها",
                         Modifier.weight(1f),
                         subtitle = if (showBack) null else "کشورها، کانفیگ‌ها و سریع‌ترین سرورها",
                     ) {
-                        RoundIconButton(Icons.Outlined.QrCodeScanner, { runCatching { qrLauncher.launch("image/*") } }, size = 40.dp)
-                        RoundIconButton(Icons.Outlined.Add, { menuOpen = true }, size = 40.dp, tint = sx.accent)
+                        IconButton(onClick = { runCatching { qrLauncher.launch("image/*") } }) {
+                            Icon(Icons.Outlined.QrCodeScanner, "اسکن QR")
+                        }
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Outlined.Add, "افزودن", tint = scheme.primary)
+                        }
                     }
                 }
             }
             item(key = "search") { SearchField(query) { query = it } }
-            item(key = "tabs") { SSegmented(ServerTab.entries.toList(), tab, { it.fa }) { tab = it } }
+            item(key = "tabs") {
+                ScrollableTabRow(
+                    selectedTabIndex = ServerTab.entries.indexOf(tab).coerceAtLeast(0),
+                    edgePadding = 0.dp,
+                    containerColor = Color.Transparent,
+                    divider = {},
+                ) {
+                    ServerTab.entries.forEach { t ->
+                        Tab(
+                            selected = t == tab,
+                            onClick = { tab = t },
+                            text = { Text(t.fa, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                        )
+                    }
+                }
+            }
             when (tab) {
                 ServerTab.FAST -> {
                     item(key = "foxy-banner") {
@@ -358,11 +406,12 @@ internal fun ServersTab(
                     }
                     item(key = "fast-head") {
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SText("مرتب بر اساس پینگ", size = 15.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                            Text("مرتب بر اساس پینگ", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             val measured = fastest.rows.count { it.pingMs != null }
-                            SText(
+                            Text(
                                 "$measured سرور" + if (fastest.lastRunMs > 0) " · ${timeAgoFa(fastest.lastRunMs)}" else "",
-                                size = 12.sp, color = sx.textDim,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -391,15 +440,19 @@ internal fun ServersTab(
                     }
                     val pickerEngine = EngineMode.entries.firstOrNull { it.id == engineFilter && !it.isXray }
                     if (pickerEngine != null) item(key = "auto-exit") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 8.dp).sxClick { apply(Target(pickerEngine, "")) },
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            onClick = { apply(Target(pickerEngine, "")) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = scheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Outlined.Bolt, null, tint = sx.accent, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                SText("خودکار · ${pickerEngine.fa}", size = 15.sp, weight = FontWeight.Medium)
-                                SText("بدون کشور ثابت؛ سریع‌ترین خروجی همین موتور", size = 12.sp, color = sx.textDim)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconBox(Icons.Outlined.Bolt, size = 36.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("خودکار · ${pickerEngine.fa}", style = MaterialTheme.typography.titleMedium)
+                                    Text("بدون کشور ثابت؛ سریع‌ترین خروجی همین موتور", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -407,9 +460,9 @@ internal fun ServersTab(
                     if (best != null) item(key = "best") { BestLine(best) { applyRow(best) } }
                     item(key = "countries-head") {
                         SectionTitle("کشورها") {
-                            Icon(Icons.AutoMirrored.Outlined.Sort, null, tint = sx.accent, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Outlined.Sort, null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            SText("مرتب‌سازی: پینگ", size = 12.sp, color = sx.accent)
+                            Text("مرتب‌سازی: پینگ", style = MaterialTheme.typography.bodySmall, color = scheme.primary)
                         }
                     }
                     val list = groups.filter { matches(it.code) }
@@ -431,24 +484,22 @@ internal fun ServersTab(
                     }
                     item(key = "my-tools") {
                         if (selecting) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                SText("${marked.size + markedSubs.size} انتخاب‌شده", size = 13.5.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                RoundIconButtonFlat(Icons.Outlined.SelectAll, {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "${marked.size + markedSubs.size} انتخاب‌شده",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = {
                                     val all = fastest.rows.filter { it.source == RowSource.CONFIG || it.source == RowSource.SUBSCRIPTION }.mapTo(linkedSetOf()) { it.profileId }
                                     val allSubs = subs.mapTo(linkedSetOf()) { it.id }
                                     if (marked == all && markedSubs == allSubs) { marked = emptySet(); markedSubs = emptySet() } else { marked = all; markedSubs = allSubs }
-                                }, size = 38.dp, iconSize = 19.dp, description = "انتخاب همه")
-                                Spacer(Modifier.width(8.dp))
-                                RoundIconButtonFlat(Icons.Outlined.ContentCopy, { copyMarked() }, size = 38.dp, iconSize = 19.dp, description = "کپی انتخاب‌شده‌ها")
-                                Spacer(Modifier.width(8.dp))
-                                RoundIconButtonFlat(Icons.Outlined.Delete, {
+                                }) { Icon(Icons.Outlined.SelectAll, "انتخاب همه") }
+                                IconButton(onClick = { copyMarked() }) { Icon(Icons.Outlined.ContentCopy, "کپی انتخاب‌شده‌ها") }
+                                IconButton(onClick = {
                                     if (marked.isNotEmpty() || markedSubs.isNotEmpty()) confirm = ManageConfirm.Bulk(marked, markedSubs)
-                                }, size = 38.dp, iconSize = 19.dp, description = "حذف انتخاب‌شده‌ها", tint = sx.bad)
-                                Spacer(Modifier.width(8.dp))
-                                RoundIconButtonFlat(Icons.Outlined.Close, { selecting = false; marked = emptySet(); markedSubs = emptySet() }, size = 38.dp, iconSize = 19.dp, description = "لغو")
+                                }) { Icon(Icons.Outlined.Delete, "حذف انتخاب‌شده‌ها", tint = scheme.error) }
+                                IconButton(onClick = { selecting = false; marked = emptySet(); markedSubs = emptySet() }) { Icon(Icons.Outlined.Close, "لغو") }
                             }
                         } else {
                             Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,18 +529,19 @@ internal fun ServersTab(
                                     onMark = { markedSubs = if (sub.id in markedSubs) markedSubs - sub.id else markedSubs + sub.id },
                                     onCopy = { copyToClipboard(context, "FX VPN subscription", sub.url); toast = "لینک اشتراک کپی شد" },
                                     onDelete = { confirm = ManageConfirm.Sub(sub) },
-                                ) {
-                                    refreshing = sub.id
-                                    scope.launch {
-                                        toast = try {
-                                            val r = withContext(Dispatchers.IO) { SubscriptionManager.importOrRefresh(context, sub.url, sub.id) }
-                                            "«${r.subscription.name}» به‌روز شد: ${r.addedCount} کانفیگ"
-                                        } catch (c: CancellationException) { throw c } catch (_: Throwable) { "به‌روزرسانی اشتراک ناموفق بود" }
-                                        refreshing = null
-                                        reloadSubs()
-                                        FastestRepository.loadCached(context)
-                                    }
-                                }
+                                    onRefresh = {
+                                        refreshing = sub.id
+                                        scope.launch {
+                                            toast = try {
+                                                val r = withContext(Dispatchers.IO) { SubscriptionManager.importOrRefresh(context, sub.url, sub.id) }
+                                                "«${r.subscription.name}» به‌روز شد: ${r.addedCount} کانفیگ"
+                                            } catch (c: CancellationException) { throw c } catch (_: Throwable) { "به‌روزرسانی اشتراک ناموفق بود" }
+                                            refreshing = null
+                                            reloadSubs()
+                                            FastestRepository.loadCached(context)
+                                        }
+                                    },
+                                )
                             },
                             rows = rows, location = location,
                             actions = rowActions, onRow = { applyRow(it) },
@@ -523,39 +575,49 @@ internal fun ServersTab(
                     if (recent.isEmpty()) item(key = "recent-empty") { EmptyLine("هنوز اتصالی ثبت نشده.") }
                     items(recent, key = { "r:${it.engine.id}:${it.selectedCode}:${it.profileId}" }, contentType = { "recent" }) { r ->
                         val code = r.countryCode.ifEmpty { r.selectedCode }
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp).sxClick { apply(Target(r.engine, r.selectedCode, r.profileId)) },
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            onClick = { apply(Target(r.engine, r.selectedCode, r.profileId)) },
+                            color = Color.Transparent,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            FlagBox(code, 22.dp)
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                SText(countryName(code).ifEmpty { r.profileName.ifEmpty { "خودکار" } }, size = 15.sp, weight = FontWeight.Medium)
-                                SText("${relativeDayFa(r.atMs)} · موتور ${r.engine.fa}", size = 12.sp, color = sx.textDim)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                FlagBox(code, 22.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        countryName(code).ifEmpty { r.profileName.ifEmpty { "خودکار" } },
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        "${relativeDayFa(r.atMs)} · موتور ${r.engine.fa}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(Icons.Outlined.History, null, tint = scheme.outline, modifier = Modifier.size(20.dp))
                             }
-                            Icon(Icons.Outlined.History, null, tint = sx.textFaint, modifier = Modifier.size(20.dp))
                         }
                         DividerLine()
                     }
                 }
             }
         }
-        // Ping-all: a flat accent plate, bottom end, above the rail.
+        // Ping-all: the M3 extended FAB, bottom end.
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Row(
-            Modifier.align(Alignment.BottomEnd).padding(bottom = bottom + 24.dp, end = 18.dp)
-                .clip(RoundedCornerShape(14.dp)).background(sx.accent)
-                .sxClick { if (fastest.running) FastestRepository.cancel() else FastestRepository.pingAll(context) }
-                .padding(horizontal = 20.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        ExtendedFloatingActionButton(
+            onClick = { if (fastest.running) FastestRepository.cancel() else FastestRepository.pingAll(context) },
+            modifier = Modifier.align(Alignment.BottomEnd)
+                .padding(bottom = bottom + (contentPadding?.calculateBottomPadding() ?: 0.dp) + 24.dp, end = 18.dp),
         ) {
-            SText(if (fastest.running) "توقف پینگ" else "پینگ همه", size = 14.5.sp, weight = FontWeight.SemiBold, color = sx.onAccent)
+            Text(if (fastest.running) "توقف پینگ" else "پینگ همه", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.width(8.dp))
-            Icon(if (fastest.running) Icons.Outlined.Sync else Icons.Outlined.NetworkPing, null, tint = sx.onAccent, modifier = Modifier.size(18.dp))
+            Icon(if (fastest.running) Icons.Outlined.Sync else Icons.Outlined.NetworkPing, null, Modifier.size(20.dp))
         }
         AnimatedVisibility(toast != null, modifier = Modifier.align(Alignment.TopCenter).padding(top = 90.dp).zIndex(3f)) {
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(sx.surfaceHigh).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                SText(toast.orEmpty(), size = 13.sp, maxLines = 2)
+            Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(toast.orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                }
             }
         }
         if (menuOpen) {
@@ -721,110 +783,148 @@ private fun decodeQr(context: Context, uri: Uri): String? = runCatching {
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Search, null, tint = sx.textDim, modifier = Modifier.size(20.dp))
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = scheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Search, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) SText("جستجوی کشور، شهر یا کانفیگ", color = sx.textDim, size = 14.5.sp)
+                if (value.isEmpty()) {
+                    Text(
+                        "جستجوی کشور، شهر یا کانفیگ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
                 BasicTextField(
-                    value = value, onValueChange = onChange, singleLine = true,
-                    textStyle = TextStyle(color = sx.text, fontSize = 14.5.sp, fontFamily = Vazir),
-                    cursorBrush = SolidColor(sx.accent), modifier = Modifier.fillMaxWidth(),
+                    value = value,
+                    onValueChange = onChange,
+                    singleLine = true,
+                    textStyle = TextStyle(color = scheme.onSurface, fontSize = 14.5.sp, fontFamily = Vazir),
+                    cursorBrush = SolidColor(scheme.primary),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
-        DividerLine()
     }
 }
 
 @Composable
 private fun EmptyLine(text: String) {
-    val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 22.dp), contentAlignment = Alignment.Center) {
-            SText(text, color = sx.textDim, size = 13.sp, maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.Center)
-        }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 22.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+        )
     }
 }
 
 @Composable
 private fun FoxyBanner(signedIn: Boolean, onSignIn: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     val tone = if (signedIn) sx.good else sx.warn
-    Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(3.dp).height(46.dp).background(tone))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            SText("فایرفاکس", size = 14.sp, weight = FontWeight.Medium, color = tone)
-            SText(if (signedIn) "وارد شده‌اید؛ کشورهای موزیلا در فهرست هستند" else "با اکانت فایرفاکس، کشورهای موزیلا هم اضافه می‌شوند", size = 12.sp, color = sx.textDim, maxLines = 2)
-        }
-        if (!signedIn) {
-            SChip("ورود", selected = true, color = tone) { onSignIn() }
-        } else {
-            Icon(Icons.Outlined.CheckCircle, null, tint = tone, modifier = Modifier.size(20.dp))
+    Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBox(if (signedIn) Icons.Outlined.CheckCircle else Icons.Outlined.Sync, size = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("فایرفاکس", style = MaterialTheme.typography.titleMedium, color = tone)
+                Text(
+                    if (signedIn) "وارد شده‌اید؛ کشورهای موزیلا در فهرست هستند" else "با اکانت فایرفاکس، کشورهای موزیلا هم اضافه می‌شوند",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+            if (!signedIn) {
+                SChip("ورود", selected = true, color = tone) { onSignIn() }
+            } else {
+                Icon(Icons.Outlined.CheckCircle, null, tint = tone, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
 
-/** A flat server line: flag, name + tag, ping, star — separated from the next by a hairline. */
+/** A Material server line: flag, name + tag, ping capsule, star. */
 @Composable
 private fun FastRowLine(row: FastRow, favourite: Boolean, active: Boolean, onStar: () -> Unit, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     Row(
-        Modifier.fillMaxWidth().background(if (active) sx.accent.copy(alpha = 0.06f) else androidx.compose.ui.graphics.Color.Transparent)
-            .sxClick(onClick).padding(horizontal = 4.dp, vertical = 11.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(if (active) scheme.secondaryContainer.copy(alpha = 0.35f) else Color.Transparent)
+            .sxClick(onClick)
+            .padding(horizontal = 4.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (active) Box(Modifier.width(3.dp).height(46.dp).background(sx.accent)) else Spacer(Modifier.width(3.dp))
+        if (active) Box(Modifier.width(3.dp).height(46.dp).background(scheme.primary)) else Spacer(Modifier.width(3.dp))
         Spacer(Modifier.width(10.dp))
         FlagBox(row.countryCode, 22.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val name = countryName(row.countryCode)
-            SText(
+            Text(
                 if (row.source == RowSource.CONFIG || row.source == RowSource.SUBSCRIPTION) {
                     if (name.isNotEmpty()) "$name · ${row.title}" else row.title
                 } else {
                     name.ifEmpty { row.title }
                 },
-                size = 15.sp, weight = FontWeight.Medium,
-                color = if (active) sx.accent else sx.text,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (active) scheme.primary else scheme.onSurface,
+                maxLines = 1,
             )
-            Spacer(Modifier.height(3.dp))
-            SText(row.tag, size = 11.5.sp, color = sx.textFaint)
+            Spacer(Modifier.height(2.dp))
+            Text(row.tag, style = MaterialTheme.typography.bodySmall, color = scheme.outline, maxLines = 1)
         }
         PingPill(row.pingMs, measuring = row.measuring, failed = row.failed && row.pingMs == null)
         Spacer(Modifier.width(6.dp))
-        Icon(
-            if (favourite) Icons.Outlined.Star else Icons.Outlined.StarBorder, "علاقه‌مندی",
-            tint = if (favourite) sx.warn else sx.textFaint,
-            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick(onStar).padding(5.dp),
-        )
+        IconButton(onClick = onStar, modifier = Modifier.size(34.dp)) {
+            Icon(
+                if (favourite) Icons.Outlined.Star else Icons.Outlined.StarBorder, "علاقه‌مندی",
+                tint = if (favourite) sx.warn else scheme.outline,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
     DividerLine()
 }
 
 @Composable
 private fun BestLine(row: FastRow, onClick: () -> Unit) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Bolt, null, tint = sx.accent, modifier = Modifier.size(20.dp))
+        IconBox(Icons.Outlined.Bolt, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText("سریع‌ترین سرور", size = 15.sp, weight = FontWeight.SemiBold, color = sx.accent)
-            SText(listOf(countryName(row.countryCode), row.tag).filter { it.isNotEmpty() }.joinToString(" · "), size = 12.sp, color = sx.textDim)
+            Text("سریع‌ترین سرور", style = MaterialTheme.typography.titleMedium.fxEmphasized(), color = scheme.primary)
+            Text(
+                listOf(countryName(row.countryCode), row.tag).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
         }
         PingPill(row.pingMs)
         Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(sx.accent).sxClick(onClick),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.PowerSettingsNew, "اتصال", tint = sx.onAccent, modifier = Modifier.size(20.dp)) }
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(16.dp),
+            color = scheme.primary,
+            contentColor = scheme.onPrimary,
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.PowerSettingsNew, "اتصال", modifier = Modifier.size(18.dp))
+            }
+        }
     }
     DividerLine()
 }
@@ -832,7 +932,7 @@ private fun BestLine(row: FastRow, onClick: () -> Unit) {
 private fun List<FastRow>.sortedForPing(): List<FastRow> =
     sortedWith(compareBy({ it.pingMs == null }, { it.pingMs ?: Long.MAX_VALUE }))
 
-/** A collapsible flat group: [header] always, the config rows only while [open]. */
+/** A collapsible group: [header] always, the config rows only while [open]. */
 @Composable
 private fun ConfigGroup(
     open: Boolean,
@@ -843,13 +943,13 @@ private fun ConfigGroup(
     actions: RowActions,
     onRow: (FastRow) -> Unit,
 ) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().sxClick(onToggle)) { header() }
         AnimatedVisibility(open) {
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, bottom = 6.dp)) {
                 if (rows.isEmpty()) {
-                    SText("کانفیگی در این گروه نیست", size = 12.5.sp, color = sx.textDim, modifier = Modifier.padding(14.dp))
+                    Text("کانفیگی در این گروه نیست", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(14.dp))
                 }
                 rows.forEachIndexed { i, row ->
                     if (i > 0) DividerLine()
@@ -863,15 +963,15 @@ private fun ConfigGroup(
 
 @Composable
 private fun LooseHeader(count: Int, open: Boolean) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Key, null, tint = sx.accent, modifier = Modifier.size(20.dp))
+        IconBox(Icons.Outlined.Key, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText("کانفیگ‌های تکی", size = 15.sp, weight = FontWeight.Medium)
-            SText("$count کانفیگ", size = 12.sp, color = sx.textDim)
+            Text("کانفیگ‌های تکی", style = MaterialTheme.typography.titleMedium)
+            Text("$count کانفیگ", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
-        Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = sx.textDim)
+        Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = scheme.onSurfaceVariant)
     }
 }
 
@@ -888,6 +988,7 @@ private fun SubscriptionHeader(
     onDelete: () -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -896,101 +997,114 @@ private fun SubscriptionHeader(
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (marked != null) {
-                Box(Modifier.size(38.dp).clip(RoundedCornerShape(50)).sxClick(onMark), contentAlignment = Alignment.Center) { MarkIcon(marked) }
+                IconButton(onClick = onMark, modifier = Modifier.size(38.dp)) { MarkIcon(marked) }
             } else {
-                Icon(Icons.Outlined.Sync, null, tint = sx.accent, modifier = Modifier.size(20.dp))
+                IconBox(Icons.Outlined.Sync, size = 36.dp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                SText(sub.name.ifBlank { "اشتراک" }, size = 15.sp, weight = FontWeight.Medium)
-                SText(
+                Text(sub.name.ifBlank { "اشتراک" }, style = MaterialTheme.typography.titleMedium)
+                Text(
                     "$count کانفیگ" + (if (sub.updatedAt > 0) " · به‌روزرسانی ${timeAgoFa(sub.updatedAt)}" else ""),
-                    size = 12.sp, color = sx.textDim,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
                 )
             }
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(50)).sxClick { if (!busy) onRefresh() }, contentAlignment = Alignment.Center) {
-                Icon(if (busy) Icons.Outlined.Sync else Icons.Outlined.Refresh, "به‌روزرسانی", tint = sx.text, modifier = Modifier.size(19.dp))
+            IconButton(onClick = { if (!busy) onRefresh() }, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Outlined.Refresh, "به‌روزرسانی", modifier = Modifier.size(19.dp))
             }
             Box {
-                Icon(Icons.Outlined.MoreVert, "گزینه‌ها", tint = sx.textDim, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick { menu = true }.padding(6.dp))
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Outlined.MoreVert, "گزینه‌ها", tint = scheme.onSurfaceVariant)
+                }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem({ SText("به‌روزرسانی") }, { menu = false; if (!busy) onRefresh() })
-                    DropdownMenuItem({ SText("کپی لینک اشتراک") }, { menu = false; onCopy() })
-                    DropdownMenuItem({ SText("حذف اشتراک", color = sx.bad) }, { menu = false; onDelete() })
+                    DropdownMenuItem({ Text("به‌روزرسانی") }, { menu = false; if (!busy) onRefresh() })
+                    DropdownMenuItem({ Text("کپی لینک اشتراک") }, { menu = false; onCopy() })
+                    DropdownMenuItem({ Text("حذف اشتراک", color = scheme.error) }, { menu = false; onDelete() })
                 }
             }
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = sx.textDim)
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = scheme.onSurfaceVariant)
         }
         if (busy) {
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)), color = sx.accent, trackColor = sx.surfaceHigh)
+            LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)))
         }
         if (usage != null || expiry != null) {
             Spacer(Modifier.height(10.dp))
             // The bar fills with what was USED (empty for a fresh plan), coloured as it runs out.
             sub.usedFraction?.let { used ->
-                val tone = when { used >= 0.9f -> sx.bad; used >= 0.75f -> sx.warn; else -> sx.accent }
+                val tone = when { used >= 0.9f -> scheme.error; used >= 0.75f -> sx.warn; else -> scheme.primary }
                 LinearProgressIndicator(
                     progress = { used },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                    color = tone, trackColor = sx.surfaceHigh,
+                    color = tone,
                 )
                 Spacer(Modifier.height(6.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SText(usage.orEmpty(), size = 12.sp, color = sx.textDim, modifier = Modifier.weight(1f), maxLines = 2)
+                Text(usage.orEmpty(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 2)
                 if (expiry != null) {
-                    val tone = if (expiry.second) sx.warn else sx.textDim
+                    val tone = if (expiry.second) sx.warn else scheme.onSurfaceVariant
                     Icon(Icons.Outlined.CalendarMonth, null, tint = tone, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    SText(expiry.first, size = 12.sp, color = tone)
+                    Text(expiry.first, style = MaterialTheme.typography.bodySmall, color = tone)
                 }
             }
         }
         if (sub.unsupportedCount > 0) {
             Spacer(Modifier.height(6.dp))
-            SText(
+            Text(
                 "${com.uacspoofer.mobile.vpn.TrafficFormat.faDigits(sub.unsupportedCount.toString())} کانفیگ این اشتراک پشتیبانی نمی‌شود و وارد نشد",
-                size = 12.sp, color = sx.warn, maxLines = 2,
+                style = MaterialTheme.typography.bodySmall,
+                color = sx.warn,
+                maxLines = 2,
             )
         }
         sub.lastError?.let {
             Spacer(Modifier.height(4.dp))
-            SText("آخرین به‌روزرسانی ناموفق: $it", size = 11.sp, color = sx.warn, maxLines = 2)
+            Text("آخرین به‌روزرسانی ناموفق: $it", style = MaterialTheme.typography.bodySmall, color = sx.warn, maxLines = 2)
         }
     }
 }
 
 @Composable
 private fun ConfigRow(row: FastRow, active: Boolean, actions: RowActions, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().background(if (active) sx.accent.copy(alpha = 0.06f) else androidx.compose.ui.graphics.Color.Transparent)
-            .sxClick(onClick).padding(horizontal = 4.dp, vertical = 11.dp),
+        Modifier
+            .fillMaxWidth()
+            .background(if (active) scheme.secondaryContainer.copy(alpha = 0.35f) else Color.Transparent)
+            .sxClick(onClick)
+            .padding(horizontal = 4.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (actions.selecting) {
             Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { MarkIcon(row.profileId in actions.marked) }
         } else {
-            Icon(if (row.source == RowSource.SUBSCRIPTION) Icons.Outlined.Sync else Icons.Outlined.Key, null, tint = sx.textDim, modifier = Modifier.size(19.dp))
+            Icon(if (row.source == RowSource.SUBSCRIPTION) Icons.Outlined.Sync else Icons.Outlined.Key, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            SText(row.title, size = 14.5.sp, weight = FontWeight.Medium)
-            SText(
+            Text(row.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(
                 listOf(countryName(row.countryCode), "Xray", if (row.source == RowSource.SUBSCRIPTION) row.tag.removeSuffix(" · Xray") else "").filter { it.isNotEmpty() }.joinToString(" · "),
-                size = 12.sp, color = sx.textDim,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
-        if (row.unsupported) STag("پشتیبانی نمی‌شود", sx.bad)
+        if (row.unsupported) STag("پشتیبانی نمی‌شود", scheme.error)
         else PingPill(row.pingMs, measuring = row.measuring, failed = row.failed && row.pingMs == null)
         if (!actions.selecting) Box {
-            Icon(Icons.Outlined.MoreVert, "مدیریت", tint = sx.textDim, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick { menu = true }.padding(6.dp))
+            IconButton(onClick = { menu = true }, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Outlined.MoreVert, "مدیریت", tint = scheme.onSurfaceVariant)
+            }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ SText("کپی کانفیگ") }, { menu = false; actions.onCopy(row.profileId) })
-                DropdownMenuItem({ SText("ویرایش") }, { menu = false; actions.onEdit(row.profileId) })
-                DropdownMenuItem({ SText("حذف", color = sx.bad) }, { menu = false; actions.onDelete(row) })
+                DropdownMenuItem({ Text("کپی کانفیگ") }, { menu = false; actions.onCopy(row.profileId) })
+                DropdownMenuItem({ Text("ویرایش") }, { menu = false; actions.onEdit(row.profileId) })
+                DropdownMenuItem({ Text("حذف", color = scheme.error) }, { menu = false; actions.onDelete(row) })
             }
         }
     }
@@ -1007,19 +1121,18 @@ private class RowActions(
 
 @Composable
 private fun MarkIcon(on: Boolean) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Icon(
         if (on) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
         if (on) "انتخاب‌شده" else "انتخاب‌نشده",
-        tint = if (on) sx.accent else sx.textFaint,
+        tint = if (on) scheme.primary else scheme.outline,
         modifier = Modifier.size(24.dp),
     )
 }
 
 /**
- * A country line: the naked flag, the country in 16sp Medium, route count, latency,
- * star, and a rotating disclosure chevron. Expanded children sit under a thin
- * vertical guide line on the leading edge.
+ * A country line: the flag, the country in title type, route count, latency capsule,
+ * star, and a disclosure chevron. Expanded children sit under an inset indent.
  */
 @Composable
 private fun CountryLine(
@@ -1031,31 +1144,34 @@ private fun CountryLine(
     onRow: (FastRow) -> Unit,
     onEngine: (EngineMode) -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().sxClick(onToggle).padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             FlagBox(g.code, 22.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                SText(countryName(g.code), size = 16.sp, weight = FontWeight.Medium)
-                SText("${g.count} مسیر", size = 11.5.sp, color = sx.textFaint)
+                Text(countryName(g.code), style = MaterialTheme.typography.titleMedium)
+                Text("${g.count} مسیر", style = MaterialTheme.typography.bodySmall, color = scheme.outline)
             }
             if (g.best != null) PingPill(g.best)
-            Icon(
-                if (favourite) Icons.Outlined.Star else Icons.Outlined.StarBorder, "علاقه‌مندی",
-                tint = if (favourite) sx.warn else sx.textFaint,
-                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).sxClick(onStar).padding(5.dp),
-            )
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = sx.textDim)
+            IconButton(onClick = onStar, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    if (favourite) Icons.Outlined.Star else Icons.Outlined.StarBorder, "علاقه‌مندی",
+                    tint = if (favourite) sx.warn else scheme.outline,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, if (open) "بستن" else "باز کردن", tint = scheme.onSurfaceVariant)
         }
         AnimatedVisibility(open) {
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, bottom = 8.dp)) {
                 g.items.forEachIndexed { i, row ->
                     if (i > 0) DividerLine()
                     Row(Modifier.fillMaxWidth().sxClick { onRow(row) }.padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Place, null, tint = sx.textFaint, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Outlined.Place, null, tint = scheme.outline, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        SText(if (row.source == RowSource.RUBAH) "موزیلا" else row.title, size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(if (row.source == RowSource.RUBAH) "موزیلا" else row.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         SChip(row.engine.fa)
                         Spacer(Modifier.width(6.dp))
                         PingPill(row.pingMs, measuring = row.measuring)
@@ -1064,10 +1180,10 @@ private fun CountryLine(
                 g.engineOnly.forEach { engine ->
                     if (g.items.isNotEmpty() || engine != g.engineOnly.first()) DividerLine()
                     Row(Modifier.fillMaxWidth().sxClick { onEngine(engine) }.padding(horizontal = 4.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(engine.icon, null, tint = sx.textFaint, modifier = Modifier.size(17.dp))
+                        Icon(engine.icon, null, tint = scheme.outline, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        SText("خروجی ${engine.fa}", size = 14.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        SText("پینگ بعد از اتصال", size = 11.5.sp, color = sx.textFaint)
+                        Text("خروجی ${engine.fa}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text("پینگ بعد از اتصال", style = MaterialTheme.typography.bodySmall, color = scheme.outline)
                     }
                 }
             }

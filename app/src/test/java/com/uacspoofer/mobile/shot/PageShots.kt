@@ -117,22 +117,22 @@ class PageShots {
         if (name.contains("sheet")) captureScreenRoboImage("$dir/$name.png") else rule.onRoot().captureRoboImage("$dir/$name.png")
     }
 
-    @Test fun homeOffLight() = shot("home-off-light", dark = false, connected = false) { HomeTab(ConnectionState.DISCONNECTED, {}, {}, {}, {}, PaddingValues(bottom = 24.dp), 24.dp) }
-    @Test fun homeOffDark() = shot("home-off-dark", dark = true, connected = false) { HomeTab(ConnectionState.DISCONNECTED, {}, {}, {}, {}, PaddingValues(bottom = 24.dp), 24.dp) }
-    @Test fun homeOnLight() = shot("home-on-light", dark = false, connected = true) { HomeTab(ConnectionState.CONNECTED, {}, {}, {}, {}, PaddingValues(bottom = 24.dp), 24.dp) }
-    @Test fun homeOnDark() = shot("home-on-dark", dark = true, connected = true) { HomeTab(ConnectionState.CONNECTED, {}, {}, {}, {}, PaddingValues(bottom = 24.dp), 24.dp) }
+    @Test fun homeOffLight() = shot("home-off-light", dark = false, connected = false) { HomeTab(ConnectionState.DISCONNECTED, {}, {}, {}, {}) }
+    @Test fun homeOffDark() = shot("home-off-dark", dark = true, connected = false) { HomeTab(ConnectionState.DISCONNECTED, {}, {}, {}, {}) }
+    @Test fun homeOnLight() = shot("home-on-light", dark = false, connected = true) { HomeTab(ConnectionState.CONNECTED, {}, {}, {}, {}) }
+    @Test fun homeOnDark() = shot("home-on-dark", dark = true, connected = true) { HomeTab(ConnectionState.CONNECTED, {}, {}, {}, {}) }
     @Test fun shellNavHomeLight() = shot("shell-nav-home-light", dark = false, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 0) }
     @Test fun shellNavHomeDark() = shot("shell-nav-home-dark", dark = true, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 0) }
     @Test fun tabEnginesDark() = shot("tab-engines-dark", dark = true, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 1) }
     @Test fun tabSpeedDark() = shot("tab-speed-dark", dark = true, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 2) }
     @Test fun tabGuideDark() = shot("tab-guide-dark", dark = true, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 3) }
     @Test fun tabProfileDark() = shot("tab-profile-dark", dark = true, connected = false) { SimorghShell(ConnectionState.DISCONNECTED, {}, {}, {}, {}, {}, initialTab = 4) }
-    @Test fun serversFastestDark() = shot("servers-fastest-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 0) }
-    @Test fun serversAllDark() = shot("servers-all-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 1) }
-    @Test fun serversPrivateDark() = shot("servers-private-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 2) }
-    @Test fun serversPrivateExpandedDark() = shot("servers-private-expanded-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 2, initialExpanded = setOf("sub1", "loose")) }
-    @Test fun serversFavouritesDark() = shot("servers-favourites-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 3) }
-    @Test fun serversRecentDark() = shot("servers-recent-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, page, initialTab = 4) }
+    @Test fun serversFastestDark() = shot("servers-fastest-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 0) }
+    @Test fun serversAllDark() = shot("servers-all-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 1) }
+    @Test fun serversPrivateDark() = shot("servers-private-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 2) }
+    @Test fun serversPrivateExpandedDark() = shot("servers-private-expanded-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 2, initialExpanded = setOf("sub1", "loose")) }
+    @Test fun serversFavouritesDark() = shot("servers-favourites-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 3) }
+    @Test fun serversRecentDark() = shot("servers-recent-dark", dark = true, connected = false) { ServersTab(ConnectionState.DISCONNECTED, {}, {}, {}, initialTab = 4) }
     @Test fun serversAddSheetDark() = shot("servers-add-sheet-dark", dark = true, connected = false) { AddConfigSheet({}, {}, {}, {}, {}, {}, {}) }
     @Test fun pageSettingsDark() = shot("page-settings-dark", dark = true, connected = false) { RouteHost(Route.SETTINGS, ConnectionState.DISCONNECTED, {}, {}, {}, {}, 24.dp, 0.dp) }
     @Test fun pagePersonalizeDark() = shot("page-personalize-dark", dark = true, connected = false) { RouteHost(Route.PERSONALIZE, ConnectionState.DISCONNECTED, {}, {}, {}, {}, 24.dp, 0.dp) }

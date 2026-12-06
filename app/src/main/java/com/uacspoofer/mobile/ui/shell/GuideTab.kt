@@ -1,18 +1,22 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
 
+
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,12 +24,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /** One guide topic: a question and its answer, optionally with a page to open. */
@@ -57,7 +60,7 @@ internal val GUIDE: List<GuideSection> = listOf(
             ),
             GuideItem(
                 "ظاهر برنامه عوض شده؟",
-                "بله؛ طراحی جدید «FX Studio» است: چیدمان استاندارد با نوار پایین، سطوح تمیز و روشن، تایپ‌گرافی منظم و دکمه‌ی اتصال بزرگ با حرکت فنری — ظاهری حرفه‌ای و شفاف. فقط ظاهر عوض شده است؛ راه اتصال، تنظیمات و موتورها مثل قبل کار می‌کنند."
+                "بله؛ طراحی جدید بر پایهٔ Material 3 است: نوار ناوبری پایین، سطوح لایه‌لایه با پالت کامل، تایپ‌گرافی درشت و دکمه‌ی اتصال بزرگ با حرکت فنری — ظاهری حرفه‌ای، شفاف و هماهنگ با سیستم. فقط ظاهر عوض شده است؛ راه اتصال، تنظیمات و موتورها مثل قبل کار می‌کنند."
             ),
             GuideItem(
                 "برنامه را از کجا بگیرم و به‌روز کنم؟",
@@ -117,8 +120,8 @@ internal val GUIDE: List<GuideSection> = listOf(
 
 /** «راهنما»: about FX VPN first, then quick start, engines, configs, troubleshooting and privacy, each as its own section. */
 @Composable
-internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, contentPadding: PaddingValues) {
-    val sx = LocalSx.current
+internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -128,7 +131,16 @@ internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, conten
         var i = 2
         GUIDE.associate { s -> (s.key to i).also { i += 1 + s.items.size } }
     }
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         item(key = "t") { ScreenTitle("راهنما", subtitle = "آموزش گام‌به‌گام و رفع اشکال") }
         item(key = "chips") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,13 +152,19 @@ internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, conten
         GUIDE.forEachIndexed { si, section ->
             item(key = "h:" + section.key) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(sx.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                        SText("${si + 1}", size = 13.sp, weight = FontWeight.Bold, color = sx.accent)
+                    Surface(shape = CircleShape, color = scheme.secondaryContainer, modifier = Modifier.size(28.dp)) {
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                "${si + 1}",
+                                style = MaterialTheme.typography.labelMedium.fxEmphasized(),
+                                color = scheme.onSecondaryContainer,
+                            )
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        SText(section.title, size = 17.sp, weight = FontWeight.Bold)
-                        SText(section.intro, size = 12.5.sp, color = sx.textDim)
+                        Text(section.title, style = MaterialTheme.typography.titleLarge.fxEmphasized())
+                        Text(section.intro, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                 }
             }
@@ -167,21 +185,29 @@ internal fun GuideTab(onOpen: (Route) -> Unit, onOpenEngines: () -> Unit, conten
     }
 }
 
+/** One FAQ as an M3 expandable tonal card. */
 @Composable
 private fun GuideCard(item: GuideItem, expanded: Boolean, onToggle: () -> Unit, onOpen: (Route) -> Unit) {
-    val sx = LocalSx.current
-    Column(Modifier.fillMaxWidth().sxCard(sx).sxClick(onToggle).padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SText(item.q, size = 15.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = sx.textDim)
-        }
-        AnimatedVisibility(expanded) {
-            Column {
-                Spacer(Modifier.height(8.dp))
-                SParagraph(item.a)
-                item.action?.let { (label, route) ->
-                    Spacer(Modifier.height(10.dp))
-                    SChip(label, selected = true, onClick = { onOpen(route) })
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onToggle,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.q, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 2)
+                Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = scheme.onSurfaceVariant)
+            }
+            AnimatedVisibility(expanded) {
+                Column {
+                    Spacer(Modifier.height(8.dp))
+                    SParagraph(item.a)
+                    item.action?.let { (label, route) ->
+                        Spacer(Modifier.height(10.dp))
+                        SChip(label, selected = true, onClick = { onOpen(route) })
+                    }
                 }
             }
         }

@@ -1,4 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
+
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -7,6 +10,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -52,19 +59,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * density and the motion budget. (The old card/hero toggles are gone with the cards.)
  */
 @Composable
-fun PersonalizeScreen(onBack: () -> Unit, contentPadding: PaddingValues) {
+fun PersonalizeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val sx = LocalSx.current
     val store = remember(context) { ShellPrefsStore.get(context) }
     val p by store.prefsFlow.collectAsStateWithLifecycle()
     var customOpen by remember { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIconButtonFlat(Icons.AutoMirrored.Outlined.ArrowBack, onBack, description = "بازگشت")
                 Spacer(Modifier.width(12.dp))
-                SText("شخصی‌سازی", size = 24.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Text(
+                    "شخصی‌سازی",
+                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall.fxEmphasized(),
+                    modifier = Modifier.weight(1f),
+                )
                 SChip("بازنشانی", icon = Icons.Outlined.Restore, selected = true) { store.reset() }
             }
         }

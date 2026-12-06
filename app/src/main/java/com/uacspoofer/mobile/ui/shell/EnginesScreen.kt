@@ -1,49 +1,52 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
 
+
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,14 +67,14 @@ private fun EngineChoice.icon(): androidx.compose.ui.graphics.vector.ImageVector
 }
 
 /**
- * FX Vista «موتورها»: a flat radio list on the stage. Each row is a hairline line with a
- * ghost engine glyph, the engine name and its one-line description; the selected engine
- * carries the accent radio and a 3dp accent bar on its leading edge. No container cards.
+ * FX Material «موتورها»: the engine picker as the M3 radio group. The Auto
+ * recommendation sits in its own tonal container; every manual engine is a radio row
+ * with a tonal icon container, a settings icon button, and a live badge.
  */
 @Composable
-internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentPadding: PaddingValues) {
+internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit) {
     val context = LocalContext.current
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     val store = remember(context) { AutoEngineStore.get(context) }
     val auto by store.settings.collectAsStateWithLifecycle()
     val mode by remember(context) { EngineModeStore.get(context) }.mode.collectAsStateWithLifecycle()
@@ -86,16 +89,19 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
         if (!EngineChoice.apply(context, choice)) toast = "برای تغییر موتور، اول اتصال را قطع کنید"
     }
 
+    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = bottomInset + 24.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "head", contentType = "head") {
-                Column(Modifier.fillMaxWidth()) {
-                    ScreenTitle("موتورها", subtitle = "راه عبور از فیلتر؛ اگر مطمئن نیستید Auto را نگه دارید")
-                }
+                ScreenTitle("موتورها", subtitle = "راه عبور از فیلتر؛ اگر مطمئن نیستید Auto را نگه دارید")
             }
             item(key = "auto", contentType = "auto") {
                 AutoLine(
@@ -134,9 +140,11 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
                 }
             }
         }
-        AnimatedVisibility(toast != null, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp)) {
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(sx.text).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                SText(toast.orEmpty(), size = 13.sp, color = sx.bgTop)
+        AnimatedVisibility(toast != null, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 12.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = scheme.inverseSurface, contentColor = scheme.inverseOnSurface, shadowElevation = 6.dp) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text(toast.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
@@ -144,37 +152,57 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit, contentP
 
 @Composable
 private fun AutoLine(selected: Boolean, chain: String, running: Boolean, onPick: () -> Unit, onSettings: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().sxClick(onPick).padding(top = 10.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            onClick = onPick,
+            shape = RoundedCornerShape(16.dp),
+            color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+            contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
         ) {
-            Radio(selected)
-            Spacer(Modifier.width(14.dp))
-            Icon(SubEngines.AUTO_ICON, null, tint = if (selected) sx.accent else sx.textDim, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SText("Auto", size = 18.sp, weight = FontWeight.SemiBold, ltr = true)
-                    Spacer(Modifier.width(8.dp))
-                    STag("پیشنهادی")
-                    if (running) { Spacer(Modifier.width(6.dp)); STag("متصل", sx.good) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected, onClick = onPick)
+                Spacer(Modifier.width(6.dp))
+                IconBox(SubEngines.AUTO_ICON, size = 38.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Auto", style = MaterialTheme.typography.titleMedium.fxEmphasized())
+                        Spacer(Modifier.width(8.dp))
+                        STag("پیشنهادی")
+                        if (running) { Spacer(Modifier.width(6.dp)); STag("متصل", sx.good) }
+                    }
+                    Text(
+                        "موتورها را به ترتیب امتحان می‌کند و بهترین را برای هر شبکه به خاطر می‌سپارد",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
                 }
-                SText("موتورها را به ترتیب امتحان می‌کند و بهترین را برای هر شبکه به خاطر می‌سپارد", size = 12.sp, color = sx.textDim, maxLines = 2)
             }
         }
-        DividerLine()
-        Row(Modifier.fillMaxWidth().sxClick(onSettings).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Tune, null, tint = sx.accent, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                SText("ترتیب و گزینه‌های Auto", size = 13.5.sp, weight = FontWeight.Medium, color = sx.accent)
-                SText(chain.ifEmpty { "هیچ موتوری در Auto نیست" }, size = 11.5.sp, color = sx.textDim, maxLines = 2, ltr = true)
+        Surface(
+            onClick = onSettings,
+            shape = RoundedCornerShape(16.dp),
+            color = scheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Tune, null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("ترتیب و گزینه‌های Auto", style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+                    Text(
+                        chain.ifEmpty { "هیچ موتوری در Auto نیست" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, tint = scheme.outline)
             }
-            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, null, tint = sx.textFaint)
         }
-        DividerLine()
     }
 }
 
@@ -186,37 +214,26 @@ private fun ChoiceRow(
     onSettings: () -> Unit,
     onClick: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     Row(
         Modifier.fillMaxWidth().sxClick(onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Radio(selected)
-        Spacer(Modifier.width(14.dp))
-        Icon(choice.icon(), null, tint = if (selected) sx.accent else sx.textDim, modifier = Modifier.size(24.dp))
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(6.dp))
+        IconBox(choice.icon(), size = 38.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SText(choice.title, size = 16.sp, weight = if (selected) FontWeight.SemiBold else FontWeight.Medium, ltr = true)
+                Text(choice.title, style = MaterialTheme.typography.titleMedium.fxEmphasized())
                 if (running) { Spacer(Modifier.width(8.dp)); STag("متصل", sx.good) }
             }
-            SText(choice.subtitleFa, size = 12.sp, color = sx.textDim, maxLines = 2)
+            Text(choice.subtitleFa, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2)
         }
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).sxClick(onSettings),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Outlined.Settings, "تنظیمات ${choice.title}", tint = sx.textFaint, modifier = Modifier.size(20.dp)) }
-    }
-}
-
-@Composable
-private fun Radio(selected: Boolean) {
-    val sx = LocalSx.current
-    Box(
-        Modifier.size(22.dp).clip(CircleShape).border(1.5.dp, if (selected) sx.accent else sx.textFaint, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) Box(Modifier.size(11.dp).clip(CircleShape).background(sx.accent))
+        IconButton(onClick = onSettings) {
+            Icon(Icons.Outlined.Settings, "تنظیمات ${choice.title}", tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
@@ -224,7 +241,6 @@ private fun Radio(selected: Boolean) {
 @Composable
 internal fun AutoSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
-    val sx = LocalSx.current
     val store = remember(context) { AutoEngineStore.get(context) }
     val auto by store.settings.collectAsStateWithLifecycle()
     SubPage("تنظیمات Auto", onBack, subtitle = "ترتیب امتحان موتورها و رفتار هنگام قطعی") {
@@ -270,22 +286,30 @@ internal fun AutoSettingsPage(onBack: () -> Unit) {
 
 @Composable
 private fun ChainRow(mode: EngineMode, index: Int, last: Boolean, included: Boolean, onInclude: (Boolean) -> Unit, onMove: (Int) -> Unit) {
-    val sx = LocalSx.current
+    val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Outlined.KeyboardArrowUp, "بالا", tint = if (index == 0) sx.textFaint.copy(alpha = 0.3f) else sx.textDim,
-                modifier = Modifier.size(30.dp).clip(CircleShape).sxClick { if (index > 0) onMove(-1) })
-            Icon(Icons.Outlined.KeyboardArrowDown, "پایین", tint = if (last) sx.textFaint.copy(alpha = 0.3f) else sx.textDim,
-                modifier = Modifier.size(30.dp).clip(CircleShape).sxClick { if (!last) onMove(1) })
+            IconButton(onClick = { if (index > 0) onMove(-1) }, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Outlined.KeyboardArrowUp, "بالا", tint = if (index == 0) scheme.outline.copy(alpha = 0.3f) else scheme.onSurfaceVariant)
+            }
+            IconButton(onClick = { if (!last) onMove(1) }, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Outlined.KeyboardArrowDown, "پایین", tint = if (last) scheme.outline.copy(alpha = 0.3f) else scheme.onSurfaceVariant)
+            }
         }
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.size(26.dp).clip(CircleShape).border(1.dp, if (included) sx.accent.copy(alpha = 0.6f) else sx.hairline, CircleShape), contentAlignment = Alignment.Center) {
-            SText("${index + 1}", size = 12.sp, weight = FontWeight.SemiBold, color = if (included) sx.accent else sx.textFaint)
+        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = if (included) scheme.secondaryContainer else scheme.surfaceContainerHigh, modifier = Modifier.size(26.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (included) scheme.onSecondaryContainer else scheme.outline,
+                )
+            }
         }
         Spacer(Modifier.width(10.dp))
-        Icon(mode.icon, null, tint = if (included) sx.text else sx.textFaint, modifier = Modifier.size(20.dp))
+        Icon(mode.icon, null, tint = if (included) scheme.onSurface else scheme.outline, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        SText(mode.fa, size = 14.5.sp, weight = FontWeight.Medium, color = if (included) sx.text else sx.textFaint, modifier = Modifier.weight(1f), ltr = true)
+        Text(mode.fa, style = MaterialTheme.typography.titleMedium, color = if (included) scheme.onSurface else scheme.outline, modifier = Modifier.weight(1f))
         SToggle(included, onInclude)
     }
 }

@@ -1,4 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.uacspoofer.mobile.ui.shell
+
 
 import android.content.Context
 import android.content.Intent
@@ -105,13 +108,14 @@ internal fun SDialog(
                     enter = fadeIn(tween(170)) + scaleIn(tween(210, easing = FastOutSlowInEasing), initialScale = 0.96f),
                     exit = fadeOut(tween(EXIT_MS)) + scaleOut(tween(EXIT_MS), targetScale = 0.98f),
                 ) {
+                    // M3 dialog spec: surfaceContainerHigh, 28dp corners.
                     Column(
                         panelModifier.widthIn(max = 440.dp)
-                            .clip(RoundedCornerShape(sx.radius.coerceIn(16.dp, 26.dp)))
-                            .background(sx.surface)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                             .then(if (expanded) Modifier.fillMaxSize() else Modifier)
-                            .padding(18.dp),
+                            .padding(24.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (icon != null) {
@@ -119,7 +123,11 @@ internal fun SDialog(
                                 Spacer(Modifier.width(12.dp))
                             }
                             Column(Modifier.weight(1f)) {
-                                SText(title, size = 17.sp, weight = FontWeight.Bold, maxLines = 2)
+                                androidx.compose.material3.Text(
+                                    title,
+                                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                                    maxLines = 2,
+                                )
                                 if (!subtitle.isNullOrBlank()) SText(subtitle, size = 12.5.sp, color = sx.textDim, maxLines = 2)
                             }
                             if (dismissible) RoundIconButtonFlat(Icons.Outlined.Close, onDismissRequest, description = "بستن")
@@ -181,8 +189,13 @@ internal fun AppUpdateDialog(state: UpdateUiState, onUpdate: (AppRelease) -> Uni
         val sx = LocalSx.current
         SParagraph(description, color = sx.textDim)
         Spacer(Modifier.height(12.dp))
-        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(sx.surfaceHigh).padding(horizontal = 12.dp, vertical = 6.dp)) {
-            SText("v${BuildConfig.VERSION_NAME}  →  v${release.version}", size = 13.sp, weight = FontWeight.SemiBold, ltr = true, latin = true)
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(50),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                SText("v${BuildConfig.VERSION_NAME}  →  v${release.version}", size = 13.sp, weight = FontWeight.SemiBold, ltr = true, latin = true)
+            }
         }
         if (state is UpdateUiState.Downloading) {
             Spacer(Modifier.height(16.dp))
