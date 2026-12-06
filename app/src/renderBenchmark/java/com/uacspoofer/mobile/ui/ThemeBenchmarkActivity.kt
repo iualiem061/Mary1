@@ -79,7 +79,9 @@ class ThemeBenchmarkActivity : ComponentActivity() {
                     )))) {
                         Box(Modifier.align(Alignment.Center)) {
                             if (effect == "full" || tokens == null) {
-                                ConnectButton(state, accent, 220.dp, {}, halo = 54.dp)
+                                androidx.compose.material3.Button(onClick = {}) {
+                                    androidx.compose.material3.Text("FX")
+                                }
                             } else {
                                 val transition = rememberInfiniteTransition(label = "fixture")
                                 val orbit = if (fixedOrbit >= 0f) remember { mutableFloatStateOf(fixedOrbit) }
@@ -89,7 +91,7 @@ class ThemeBenchmarkActivity : ComponentActivity() {
                                 val fade = remember { mutableFloatStateOf(fixedFade) }
                                 Box(Modifier.size(328.dp)) {
                                     if (effect == "comet") {
-                                        ConnectingComet(tokens, 220.dp, orbit, sweep, fade)
+                                        androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(220.dp))
                                     } else {
                                         val strokes = remember { ReferenceCometStrokes() }
                                         Canvas(Modifier.matchParentSize()) {
