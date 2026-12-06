@@ -124,7 +124,7 @@ fun SpeedTab() {
         }
         item(key = "server") {
             val server = live.server?.takeIf { live.provider == provider }
-            Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().sxCard(sx)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconBox(Icons.Outlined.Speed, size = 36.dp)
                     Spacer(Modifier.width(12.dp))
@@ -184,7 +184,7 @@ fun SpeedTab() {
             val up = if (showLive) live.upMbps else last?.upMbps
             val ping = if (showLive) live.pingMs else last?.pingMs
             val jitter = if (showLive) live.jitterMs else last?.jitterMs
-            Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().sxCard(sx)) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Metric(Icons.Outlined.Download, "دانلود", mbps(down), "Mbps", Modifier.weight(1f), scheme.primary)
@@ -264,7 +264,7 @@ private fun Gauge(value: Double, phase: SpeedPhase, onStart: () -> Unit) {
     val frac by androidx.compose.animation.core.animateFloatAsState(target, if (sx.anim == AnimLevel.OFF) snap() else spring(dampingRatio = 1f, stiffness = 240f), label = "gauge")
     val running = phase in setOf(SpeedPhase.FINDING, SpeedPhase.PING, SpeedPhase.DOWNLOAD, SpeedPhase.UPLOAD)
     val color = if (phase == SpeedPhase.UPLOAD) UP_TINT else scheme.primary
-    Surface(shape = RoundedCornerShape(24.dp), color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(24.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().sxCard(sx, shape = RoundedCornerShape(24.dp))) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             BoxWithConstraints(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {

@@ -443,8 +443,8 @@ internal fun ServersTab(
                         Surface(
                             onClick = { apply(Target(pickerEngine, "")) },
                             shape = RoundedCornerShape(16.dp),
-                            color = scheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth(),
+                            color = Color.Transparent,
+                            modifier = Modifier.fillMaxWidth().sxCard(LocalSx.current),
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 IconBox(Icons.Outlined.Bolt, size = 36.dp)
@@ -787,8 +787,8 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
     val sx = LocalSx.current
     Surface(
         shape = RoundedCornerShape(50),
-        color = scheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).sxCard(sx, shape = RoundedCornerShape(50)),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Search, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -832,7 +832,11 @@ private fun FoxyBanner(signedIn: Boolean, onSignIn: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val sx = LocalSx.current
     val tone = if (signedIn) sx.good else sx.warn
-    Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).sxCard(sx),
+    ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBox(if (signedIn) Icons.Outlined.CheckCircle else Icons.Outlined.Sync, size = 36.dp)
             Spacer(Modifier.width(12.dp))

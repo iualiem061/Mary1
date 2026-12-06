@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,8 +159,9 @@ private fun AutoLine(selected: Boolean, chain: String, running: Boolean, onPick:
         Surface(
             onClick = onPick,
             shape = RoundedCornerShape(16.dp),
-            color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+            color = if (selected) scheme.secondaryContainer else Color.Transparent,
             contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+            modifier = Modifier.sxCard(sx, highlight = selected),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = selected, onClick = onPick)
@@ -185,8 +187,8 @@ private fun AutoLine(selected: Boolean, chain: String, running: Boolean, onPick:
         Surface(
             onClick = onSettings,
             shape = RoundedCornerShape(16.dp),
-            color = scheme.surfaceContainer,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            color = Color.Transparent,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).sxCard(sx),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Tune, null, tint = scheme.primary, modifier = Modifier.size(18.dp))

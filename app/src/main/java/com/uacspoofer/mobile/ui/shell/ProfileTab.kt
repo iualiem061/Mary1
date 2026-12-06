@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -163,10 +164,11 @@ internal fun BrandWordmarkCard() {
 @Composable
 internal fun AppIdentityRow() {
     val scheme = MaterialTheme.colorScheme
+    val sx = LocalSx.current
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = scheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth().sxCard(sx),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
