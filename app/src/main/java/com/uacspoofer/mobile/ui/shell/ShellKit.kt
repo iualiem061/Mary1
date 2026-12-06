@@ -164,8 +164,7 @@ internal fun SGroup(title: String? = null, modifier: Modifier = Modifier, footer
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                .sxCard(LocalSx.current, shape = RoundedCornerShape(24.dp)),
             content = content,
         )
         if (footer != null) {
@@ -278,8 +277,7 @@ internal fun SNote(text: String, modifier: Modifier = Modifier, tone: Color = Lo
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(scheme.surfaceContainerHigh)
+            .sxCard(LocalSx.current, shape = RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -381,7 +379,7 @@ internal fun STag(text: String, color: Color = LocalSx.current.accent) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(lerp(color, scheme.surfaceContainerHighest, 0.78f))
+            .sxCard(LocalSx.current, shape = RoundedCornerShape(50), highlight = true)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         SText(text, size = 11.sp, color = color, weight = FontWeight.SemiBold)

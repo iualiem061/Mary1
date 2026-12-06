@@ -6,18 +6,30 @@ package com.uacspoofer.mobile.ui.shell
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -31,11 +43,10 @@ import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -47,9 +58,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,7 +81,7 @@ internal const val TAB_ENGINES = 2
 internal const val TAB_SPEED = 3
 internal const val TAB_PROFILE = 4
 
-/** The five M3 navigation-bar destinations. */
+/** The five floating-dock destinations. */
 private data class NavDestination(
     val label: String,
     val icon: ImageVector,
@@ -81,10 +97,10 @@ private val DESTINATIONS = listOf(
 )
 
 /**
- * The FX Material app shell: a Material 3 Scaffold with the NavigationBar as the
- * navigation anchor (pill active indicator, Persian labels), the five zones as content,
- * and the full-screen pages (engine settings, tools, support) pushed over it on a back
- * stack with spring motion. Edge-to-edge: the scaffold colors the system bars itself.
+ * The FX Prism app shell: the aurora stage with floating frosted-glass dock (the
+ * ZedSecure tab-bar posture), the five zones as content, and the full-screen pages
+ * (engine settings, tools, support) pushed over it on a back stack with spring motion.
+ * Edge-to-edge: the shell colors the system bars itself.
  */
 @Composable
 internal fun SimorghShell(
@@ -142,24 +158,36 @@ internal fun SimorghShell(
         }
 
         val holder = rememberSaveableStateHolder()
+        val sx = LocalSx.current
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            // Zones handle their own status-bar inset; the bar inset comes from bottomBar.
+            // Transparent over the window: the aurora stage (drawn as the first child
+            // of the content, and behind the dock) IS the app's background.
+            containerColor = Color.Transparent,
+            // The aurora stage draws under the system bars itself; the dock inset
+            // becomes the bottom padding of the whole scaffold.
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                // The rail hides while a full-screen page is pushed over the shell.
+                // The dock floats clear of the screen edges and hides while a
+                // full-screen page is pushed over the shell.
                 AnimatedVisibility(
                     visible = top == null,
                     enter = fadeIn(FxMotion.effects(anim)),
                     exit = fadeOut(FxMotion.effects(anim)),
                 ) {
-                    FxNavigationBar(tab) { tab = it }
+                    // The aurora keeps flowing behind the floating dock, edge to edge.
+                    Box(Modifier.fillMaxWidth().sxBackdrop(sx)) {
+                        FxGlassDock(selected = tab, onSelect = { tab = it })
+                    }
                 }
             },
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-                // The home stage draws under the status bar itself; the bar's own inset
+            Box(Modifier.fillMaxSize()) {
+                // The Prism stage: the aurora behind every zone, under the status bar,
+                // continuing into the dock's own strip.
+                Box(Modifier.fillMaxSize().sxBackdrop(sx))
+                Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+                // The home stage draws under the status bar itself; the dock's own inset
                 // padding already covers the rest of the zones.
                 AnimatedContent(
                     targetState = tab,
@@ -214,7 +242,7 @@ internal fun SimorghShell(
                         }
                     }
                 }
-                // Double-back-to-exit toast, floating above the navigation bar.
+                // Double-back-to-exit toast, floating above the glass dock.
                 AnimatedVisibility(
                     visible = backArmed,
                     enter = fadeIn(FxMotion.effects(anim)),
@@ -225,42 +253,91 @@ internal fun SimorghShell(
                     FxToast("برای خروج، دوباره «بازگشت» را بزنید")
                 }
             }
+            }
         }
     }
 }
 
-/** The Material 3 NavigationBar: pill active indicator, five destinations, Persian labels. */
+/**
+ * The floating glass dock: a single frosted pane (real blur on S+) held clear of the
+ * screen edges, five destinations inside it, the active one under a tinted capsule
+ * with its glyph lifted. Persian labels sit under the glyphs — the dock reads first
+ * as a pane, second as five instruments.
+ */
 @Composable
-private fun FxNavigationBar(selected: Int, onSelect: (Int) -> Unit) {
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+private fun FxGlassDock(selected: Int, onSelect: (Int) -> Unit) {
+    val sx = LocalSx.current
+    val anim = sx.anim != AnimLevel.OFF
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    FxGlass(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = navBottom + 10.dp),
+        shape = RoundedCornerShape(30.dp),
+        blur = 26.dp,
     ) {
-        DESTINATIONS.forEachIndexed { index, dest ->
-            NavigationBarItem(
-                selected = index == selected,
-                onClick = { onSelect(index) },
-                icon = {
-                    Icon(
-                        if (index == selected) dest.selectedIcon else dest.icon,
-                        contentDescription = dest.label,
-                    )
-                },
-                label = {
-                    Text(
-                        dest.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                ),
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DESTINATIONS.forEachIndexed { index, dest ->
+                val active = index == selected
+                DockItem(dest, active, anim, Modifier.weight(1f)) { onSelect(index) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockItem(dest: NavDestination, active: Boolean, anim: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val sx = LocalSx.current
+    val tint by animateColorAsState(
+        if (active) sx.accent else sx.textFaint,
+        animationSpec = FxMotion.effects(anim),
+        label = "dock-tint",
+    )
+    val lift by animateFloatAsState(
+        if (active) 1f else 0f,
+        animationSpec = FxMotion.fast(anim),
+        label = "dock-lift",
+    )
+    val pill = lerp(sx.glassTint, sx.accent, if (sx.light) 0.20f else 0.26f)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .sxClick(onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Capsule seat: the tinted pill rises with the lift; the glyph rides it.
+        Box(
+            Modifier
+                .height(34.dp)
+                .width(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(pill.copy(alpha = pill.alpha * lift)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                if (active) dest.selectedIcon else dest.icon,
+                contentDescription = dest.label,
+                tint = tint,
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer { scaleX = 0.9f + lift * 0.14f; scaleY = 0.9f + lift * 0.14f },
             )
         }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            dest.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (active) tint else sx.textDim,
+            maxLines = 1,
+        )
     }
 }
 
-/** M3 tonal toast capsule. */
+/** Frosted toast capsule. */
 @Composable
 internal fun FxToast(text: String) {
     androidx.compose.material3.Surface(
