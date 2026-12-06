@@ -407,9 +407,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStaticStage(sx:
     drawRect(Brush.verticalGradient(listOf(sx.bgTop, sx.bgBottom)))
     val dark = !sx.light
     val dim = if (dark) 1f else 0.6f
-    val a1 = sx.accent.copy(alpha = (if (dark) 0.10f else 0.055f) * dim)
-    val a2 = sx.accent2.copy(alpha = (if (dark) 0.085f else 0.045f) * dim)
-    val a3 = sx.tertiary.copy(alpha = (if (dark) 0.065f else 0.035f) * dim)
+    val a1 = sx.accent.copy(alpha = (if (dark) 0.15f else 0.07f) * dim)
+    val a2 = sx.accent2.copy(alpha = (if (dark) 0.12f else 0.055f) * dim)
+    val a3 = sx.tertiary.copy(alpha = (if (dark) 0.095f else 0.045f) * dim)
     val cx1 = w * (0.80f + 0.13f * sin(6.28318f * drift))
     val cy1 = h * (0.13f + 0.05f * cos(6.28318f * (drift + 0.33f)))
     val cx2 = w * (0.15f + 0.10f * sin(6.28318f * (drift + 0.45f)))
@@ -424,7 +424,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStaticStage(sx:
             val r = s.r.dp.toPx() * 0.5f
             drawCircle(Color.White.copy(alpha = s.a), radius = r, center = Offset(w * s.fx, h * s.fy))
         }
-        drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.32f)), center = Offset(w / 2f, h / 2f), radius = maxOf(w, h) * 0.90f))
+        drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.36f)), center = Offset(w / 2f, h / 2f), radius = maxOf(w, h) * 0.90f))
     }
 }
 

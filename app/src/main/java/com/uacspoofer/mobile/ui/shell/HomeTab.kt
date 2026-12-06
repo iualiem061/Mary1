@@ -100,7 +100,7 @@ fun HomeTab(
                 val scale = if (state == ConnectionState.CONNECTING) 0.86f else 1f
                 val d = minOf(maxWidth * 0.94f, maxHeight * 0.66f).coerceIn(250.dp, 376.dp) * scale
                 val density = LocalDensity.current
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(d)) {
+                Box(Modifier.align(Alignment.Center).offset(y = 26.dp).size(d)) {
                     Portal(state = state, diameter = d, onClick = onPrimary)
                     // The giant status word sits ON the tunnel's lower rings —
                     // editorial depth: type over instrument, scrimmed for contrast.
@@ -185,7 +185,7 @@ private fun StatusHeadline(state: ConnectionState) {
         head,
         style = TextStyle(
             fontFamily = Vazir,
-            fontSize = 40.sp * sx.textScale,
+            fontSize = 42.sp * sx.textScale,
             fontWeight = FontWeight.Medium,
             color = if (state == ConnectionState.CONNECTED) lerp(sx.text, sx.accent, 0.28f) else sx.text,
             textAlign = TextAlign.Center,

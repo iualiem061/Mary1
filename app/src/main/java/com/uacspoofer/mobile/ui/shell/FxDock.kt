@@ -84,12 +84,11 @@ internal fun FxDock(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier =
         val slotW = maxWidth / n
         // The comet: the bright bar on the top hairline, sliding between slots on a
         // spring, with its soft aura underneath. Modifier.offset mirrors in RTL
-        // (placeRelative), so the plain slot fraction lands on the active slot in both
-        // layout directions — no manual mirroring.
+        // (placeRelative), so one formula centers the comet inside the active slot in
+        // both layout directions: 0.28 of a slot in from the slot's leading edge.
         val cometW = slotW * 0.44f
-        val travel = maxWidth - cometW
-        val f = selected / (n - 1f)
-        val cometX by animateDpAsState(travel * f, animationSpec = FxMotion.fast(anim), label = "rail-comet")
+        val f = slotW * 0.28f + slotW * selected
+        val cometX by animateDpAsState(f, animationSpec = FxMotion.fast(anim), label = "rail-comet")
         Box(Modifier.offset(x = cometX).size(cometW, 7.dp).background(Brush.verticalGradient(listOf(sx.accent.copy(alpha = 0.0f), sx.accent.copy(alpha = 0.30f))), RoundedCornerShape(0.dp))) {
             Box(Modifier.align(Alignment.Center).size(cometW * 0.62f, 3.dp).background(Brush.horizontalGradient(listOf(lerp(sx.accent, Color.White, 0.25f), sx.accent)), RoundedCornerShape(50)))
         }
