@@ -100,13 +100,25 @@ jobs:
           "$strip" --strip-unneeded "$RUNNER_TEMP/geph-out/arm64-v8a/libgeph.so" "$RUNNER_TEMP/geph-out/armeabi-v7a/libgeph.so"
       - name: Build Geph for x86_64 (OpenSSL without asm)
         # The NDK r26 assembler rejects OpenSSL's SM4 AVX-512 assembly for x86_64
-        # (vsm4rnds4), so the x86 builds compile OpenSSL with OPENSSL_NO_ASM=1.
+        # (vsm4rnds4). openssl-src has no env switch for no-asm, so after `cargo fetch`
+        # we patch its Configure call in the cargo registry to always pass no-asm for the
+        # x86 targets (the arm builds above keep their assembly). Best effort: a failure
+        # ships the x86_64 APK without the Geph engine instead of blocking the release.
+        continue-on-error: true
         if: steps.geph-cache.outputs.cache-hit != 'true'
         run: |
           cd "$RUNNER_TEMP/geph5"
+          cargo fetch --locked
+          osrc=$(find "$HOME/.cargo/registry/src" -maxdepth 2 -type d -name 'openssl-src-*' | head -1)
+          test -n "$osrc" || { echo "openssl-src not found in cargo registry"; exit 1; }
+          echo "patching $osrc -> no-asm"
+          before=$(grep -c 'no-asm' "$osrc/src/lib.rs")
+          sed -i 's|            \.arg("no-shared")|            .arg("no-asm")\n            .arg("no-shared")|' "$osrc/src/lib.rs"
+          after=$(grep -c 'no-asm' "$osrc/src/lib.rs")
+          test "$after" -gt "$before" || { echo "no-asm patch did not apply (count $before -> $after)"; exit 1; }
           export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
-          OPENSSL_NO_ASM=1 cargo ndk -t x86_64 --platform 24 build --release --locked -p geph5-client --bin geph5-client
+          cargo ndk -t x86_64 --platform 24 build --release --locked -p geph5-client --bin geph5-client
           strip="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           mkdir -p "$RUNNER_TEMP/geph-out/x86_64"
           cp target/x86_64-linux-android/release/geph5-client "$RUNNER_TEMP/geph-out/x86_64/libgeph.so"
@@ -119,7 +131,7 @@ jobs:
           cd "$RUNNER_TEMP/geph5"
           export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
-          OPENSSL_NO_ASM=1 cargo ndk -t x86 --platform 24 build --release --locked -p geph5-client --bin geph5-client
+          cargo ndk -t x86 --platform 24 build --release --locked -p geph5-client --bin geph5-client
           strip="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           mkdir -p "$RUNNER_TEMP/geph-out/x86"
           cp target/i686-linux-android/release/geph5-client "$RUNNER_TEMP/geph-out/x86/libgeph.so"
