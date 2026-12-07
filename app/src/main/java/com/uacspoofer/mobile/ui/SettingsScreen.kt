@@ -1554,7 +1554,7 @@ private fun SettingsToggleRow(
     com.uacspoofer.mobile.ui.shell.ZedToggleRow(
         icon = icon,
         title = title,
-        subtitle = homeLatinDigits(summary),
+        subtitle = summary,
         hue = hue,
         shape = shape,
         checked = enabled,
@@ -1595,7 +1595,7 @@ internal fun SettingsNavRow(
     com.uacspoofer.mobile.ui.shell.ZedMenuRow(
         icon = icon,
         title = title,
-        subtitle = homeLatinDigits(summary),
+        subtitle = summary,
         hue = hue,
         shape = shape,
         onClick = onClick,

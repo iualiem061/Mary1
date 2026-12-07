@@ -44,9 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GenericShape
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -65,6 +67,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -138,7 +142,8 @@ internal const val ZED_HUE_UPDATE = 5
 
 /** Soft rounded polygon (ZedSecure's cookie/clover family) drawn with quadratic corners. */
 internal fun zedPolygonShape(sides: Int, rotationDeg: Float, corner: Float = 0.34f): Shape =
-    GenericShape { size ->
+    Shape { size, _, _ ->
+        val path = Path()
         val c = Offset(size.width / 2f, size.height / 2f)
         val r = minOf(size.width, size.height) / 2f
         val pts = Array(sides) { i ->
@@ -152,13 +157,14 @@ internal fun zedPolygonShape(sides: Int, rotationDeg: Float, corner: Float = 0.3
             val b = pts[(i + 1) % sides]
             Offset(a.x + (b.x - a.x) * (1f - corner), a.y + (b.y - a.y) * (1f - corner))
         }
-        moveTo(starts[sides - 1].x, starts[sides - 1].y)
+        path.moveTo(starts[sides - 1].x, starts[sides - 1].y)
         for (i in 0 until sides) {
             val v = pts[i]
             val end = starts[i]
-            quadraticBezierTo(v.x, v.y, end.x, end.y)
+            path.quadraticBezierTo(v.x, v.y, end.x, end.y)
         }
-        close()
+        path.close()
+        Outline.Generic(path)
     }
 
 /** The art shapes used by the badges: each row kind gets its own silhouette. */
