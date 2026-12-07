@@ -192,7 +192,7 @@ fun ConnectSlideBar(
             Text(
                 hint,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                color = sx.onAccent.copy(alpha = 0.75f),
+                color = sx.onAccent.copy(alpha = 0.92f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

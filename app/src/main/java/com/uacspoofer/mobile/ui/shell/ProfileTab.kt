@@ -173,7 +173,8 @@ internal fun AppIdentityRow() {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painterResource(R.drawable.brand_logo), null,
-                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)),
+                // White emblem art: the palette's deep tone keeps it visible on light cards too.
+                Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(sx.accentDeep).padding(7.dp),
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

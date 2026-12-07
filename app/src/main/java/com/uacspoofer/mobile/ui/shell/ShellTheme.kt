@@ -250,7 +250,8 @@ data class SxColors(
         PingQuality.GOOD -> Color(0xFF38B2A3)
         PingQuality.SLOW -> warn
         PingQuality.BAD -> bad
-        PingQuality.UNKNOWN -> textFaint
+        // The unknown dash is real text (پینگ —), so it reads like secondary text.
+        PingQuality.UNKNOWN -> textDim
     }
 }
 
@@ -277,7 +278,9 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel, tones: F
         stroke = s.outlineVariant,
         text = s.onSurface,
         textDim = s.onSurfaceVariant,
-        textFaint = s.outline,
+        // Readable faint text: outline is for strokes, not type — ink at 70% over the
+        // container stays legible in every palette's dark and light mode.
+        textFaint = s.onSurface.copy(alpha = 0.70f),
         accent = s.primary,
         onAccent = s.onPrimary,
         good = if (lightBg) PRISM_GREEN_LIGHT else PRISM_GREEN_DARK,

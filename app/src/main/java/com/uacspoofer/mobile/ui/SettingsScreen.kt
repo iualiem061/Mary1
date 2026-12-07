@@ -82,6 +82,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material.icons.outlined.VpnKey
@@ -167,16 +168,9 @@ import com.uacspoofer.mobile.vpn.LanShareStatus
 import com.uacspoofer.mobile.vpn.MonthlyTrafficStore
 import com.uacspoofer.mobile.vpn.UacQuickSettingsTileService
 
-private val SettingsGroupShape = RoundedCornerShape(24.dp)
-private val SettingsGroupColor get() = UacColors.SettingsSurface
 private val SettingsRowTextInset = 58.dp
 
-private enum class SettingsSection(val icon: ImageVector) {
-    APPEARANCE(Icons.Outlined.Palette),
-    CONNECTION(Icons.Outlined.VpnKey),
-    PRIVACY(Icons.Outlined.Shield),
-    TOOLS(Icons.Outlined.Tune),
-}
+
 
 @Composable
 internal fun SettingsScreen(
@@ -184,10 +178,8 @@ internal fun SettingsScreen(
     onOpen: (com.uacspoofer.mobile.ui.shell.Route) -> Unit,
 ) {
     val context = LocalContext.current
-    val isPersian = true
     val sx = com.uacspoofer.mobile.ui.shell.LocalSx.current
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     var tileNotice by remember { mutableStateOf<String?>(null) }
     val tileAddedMessage = homeText("Tile added successfully", "دکمه به پنل اضافه شد")
     val tileAlreadyAddedMessage = homeText("Tile is already in Quick Settings", "این دکمه از قبل در تنظیمات سریع هست")
@@ -199,58 +191,48 @@ internal fun SettingsScreen(
     val tileErrorMessage = homeText("Could not request the tile", "درخواست افزودن دکمه انجام نشد")
     val secretTaps = remember { mutableIntStateOf(0) }
     val lastSecretTapAt = remember { mutableLongStateOf(0L) }
-    var section by remember { mutableStateOf(SettingsSection.APPEARANCE) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { i ->
-            SettingsSection.entries.getOrNull(i)?.let { section = it }
-        }
-    }
 
     CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalTextStyle provides homeLocalizedTextStyle().copy(textAlign = TextAlign.Start),
     ) {
-        Column(Modifier.fillMaxSize()) {
-            com.uacspoofer.mobile.ui.shell.PageHeader("تنظیمات", onBack, modifier = Modifier.padding(top = top))
-            com.uacspoofer.mobile.ui.shell.SSegmented(
-                SettingsSection.entries, section,
-                label = {
-                    when (it) {
-                        SettingsSection.APPEARANCE -> "ظاهر"
-                        SettingsSection.CONNECTION -> "اتصال"
-                        SettingsSection.PRIVACY -> "امنیت"
-                        SettingsSection.TOOLS -> "ابزارها"
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            ) { picked ->
-                section = picked
-                scope.launch { listState.animateScrollToItem(picked.ordinal) }
+        com.uacspoofer.mobile.ui.shell.ZedPage(
+            heroTitle = "تنظیمات",
+            tagline = "ظاهر، اتصال، امنیت و ابزارهای برنامه",
+            onBack = onBack,
+            topInset = top,
+            bottomInset = bottom,
+        ) {
+            item(key = "banner") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup(null) {
+                    com.uacspoofer.mobile.ui.shell.ZedBannerRow(
+                        icon = Icons.Outlined.SupportAgent,
+                        title = "پشتیبانی و به‌روزرسانی",
+                        subtitle = "نسخه‌ی جدید، گزارش مشکل و مجوزها",
+                        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_SUPPORT,
+                        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.PENTAGON,
+                    ) { onOpen(com.uacspoofer.mobile.ui.shell.Route.SUPPORT) }
+                }
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-            item(key = SettingsSection.APPEARANCE) {
-                SettingsGroup(homeText("App appearance", "ظاهر برنامه")) {
+            item(key = "appearance") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup("شخصی‌سازی") {
                     ShellSkinRow()
-                    SettingsHairline()
                     SettingsNavRow(
                         icon = Icons.Outlined.Palette,
                         title = "شخصی‌سازی",
                         summary = "رنگ تأکید، اندازه‌ی متن، گوشه‌ها، دکمه و کارت‌های خانه",
-                        isPersian = isPersian,
+                        isPersian = true,
                         showDivider = false,
+                        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_APPEARANCE,
+                        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.CLOVER,
                         onClick = { onOpen(com.uacspoofer.mobile.ui.shell.Route.PERSONALIZE) },
                     )
                 }
             }
-            item(key = SettingsSection.CONNECTION) {
-                SettingsGroup(homeText("Connection and network", "اتصال و شبکه")) {
+            item(key = "connection") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup("اتصال و شبکه") {
                     IranDirectSettingsRow(showDivider = true)
                     ConnectionModeSettingsRow(showDivider = true)
                     TunBackendSettingsRow()
@@ -263,8 +245,8 @@ internal fun SettingsScreen(
                     TrafficUsageSettingsRow(showDivider = false)
                 }
             }
-            item(key = SettingsSection.PRIVACY) {
-                SettingsGroup(homeText("Privacy and security", "امنیت و حریم خصوصی")) {
+            item(key = "privacy") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup("امنیت و حریم خصوصی") {
                     KillSwitchSettingsRow(showDivider = true)
                     GpsSpoofSettingsRow(showDivider = true)
                     DnsSinkholeSettingsRow(showDivider = true)
@@ -272,9 +254,9 @@ internal fun SettingsScreen(
                     Ipv6BlockSettingsRow(showDivider = false)
                 }
             }
-            item(key = SettingsSection.TOOLS) {
-                SettingsGroup(homeText("Tools and maintenance", "ابزارها و نگهداری")) {
-                    SettingsBackupRows(isPersian = isPersian)
+            item(key = "tools") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup("ابزارها و نگهداری") {
+                    SettingsBackupRows(isPersian = true)
                     SiteReachabilitySettingsRow(showDivider = true)
                     LeakTestSettingsRow(showDivider = true)
                     CrashReportSettingsRow(showDivider = true)
@@ -295,46 +277,48 @@ internal fun SettingsScreen(
                 }
             }
             item(key = "engines") {
-                SettingsGroup("تنظیمات موتورها") {
+                com.uacspoofer.mobile.ui.shell.ZedGroup("موتورها") {
                     val routes = listOf(
                         Triple(Icons.Outlined.Tune, "Xray", com.uacspoofer.mobile.ui.shell.Route.XRAY_SETTINGS) to "DNS، تونل و روش انتقال",
                         Triple(Icons.Outlined.Hub, "Cloudflare WARP و Psiphon", com.uacspoofer.mobile.ui.shell.Route.POW_SETTINGS) to "مسیر اتصال، کشور و MASQUE",
                         Triple(Icons.Outlined.Shield, "Tor + WebTunnel", com.uacspoofer.mobile.ui.shell.Route.TOR_SETTINGS) to "پل‌ها، کشور خروجی و گزینه‌های اتصال",
                         Triple(Icons.Outlined.Tune, "Direct", com.uacspoofer.mobile.ui.shell.Route.DIRECT_SETTINGS) to "DNS و اتصال در حالت بدون سرور",
                     )
+                    val hues = listOf(
+                        com.uacspoofer.mobile.ui.shell.ZED_HUE_CORE,
+                        com.uacspoofer.mobile.ui.shell.ZED_HUE_VPN,
+                        com.uacspoofer.mobile.ui.shell.ZED_HUE_DNS,
+                        com.uacspoofer.mobile.ui.shell.ZED_HUE_MODE,
+                    )
+                    val shapes = listOf(
+                        com.uacspoofer.mobile.ui.shell.ZedShapes.HEX,
+                        com.uacspoofer.mobile.ui.shell.ZedShapes.BLOB,
+                        com.uacspoofer.mobile.ui.shell.ZedShapes.CLOVER,
+                        com.uacspoofer.mobile.ui.shell.ZedShapes.DIAMOND,
+                    )
                     routes.forEachIndexed { i, (t, summary) ->
                         SettingsNavRow(
-                            icon = t.first, title = t.second, summary = summary, isPersian = isPersian,
+                            icon = t.first, title = t.second, summary = summary, isPersian = true,
                             showDivider = i < routes.lastIndex, onClick = { onOpen(t.third) },
+                            hue = hues[i], shape = shapes[i],
                         )
                     }
                 }
             }
             item(key = "version") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(96.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures {
-                                val now = SystemClock.elapsedRealtime()
-                                if (now - lastSecretTapAt.longValue < 500L) {
-                                    secretTaps.intValue += 1
-                                } else {
-                                    secretTaps.intValue = 1
-                                }
-                                lastSecretTapAt.longValue = now
-                                if (secretTaps.intValue >= 3) {
-                                    secretTaps.intValue = 0
-                                    onOpen(com.uacspoofer.mobile.ui.shell.Route.DIAGNOSTICS)
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("FX VPN ${com.uacspoofer.mobile.BuildConfig.VERSION_NAME}", color = sx.textFaint, fontSize = 12.sp)
+                com.uacspoofer.mobile.ui.shell.ZedVersionRow("FX VPN ${com.uacspoofer.mobile.BuildConfig.VERSION_NAME}") {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastSecretTapAt.longValue < 500L) {
+                        secretTaps.intValue += 1
+                    } else {
+                        secretTaps.intValue = 1
+                    }
+                    lastSecretTapAt.longValue = now
+                    if (secretTaps.intValue >= 3) {
+                        secretTaps.intValue = 0
+                        onOpen(com.uacspoofer.mobile.ui.shell.Route.DIAGNOSTICS)
+                    }
                 }
-            }
             }
         }
     }
@@ -347,12 +331,22 @@ private fun ShellSkinRow() {
     val sx = com.uacspoofer.mobile.ui.shell.LocalSx.current
     val store = remember(context) { com.uacspoofer.mobile.ui.shell.ShellPrefsStore.get(context) }
     val prefs by store.prefsFlow.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(com.uacspoofer.mobile.ui.shell.zedSegmentColor())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SettingsRowIcon(Icons.Outlined.Palette, enabled = true)
-            Spacer(Modifier.size(12.dp))
+            com.uacspoofer.mobile.ui.shell.ZedBadge(
+                Icons.Outlined.Palette,
+                com.uacspoofer.mobile.ui.shell.ZED_HUE_APPEARANCE,
+                com.uacspoofer.mobile.ui.shell.ZedShapes.BLOB,
+            )
+            Spacer(Modifier.size(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("پوسته", color = sx.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("پوسته", color = sx.text, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
                 Text("روشن، تیره، بر اساس سیستم یا مشکی کامل", color = sx.textDim, fontSize = 12.5.sp)
             }
         }
@@ -389,14 +383,18 @@ private fun TunBackendSettingsRow() {
         ),
     )
     val current = choices.first { it.id == selected.id }
-    SettingsNavRow(
-        icon = Icons.Outlined.VpnKey,
-        title = title,
-        summary = current.title,
-        isPersian = LocalHomePersian.current,
-        showDivider = true,
-        onClick = { open = true },
-    )
+    Column(Modifier.fillMaxWidth()) {
+        SettingsNavRow(
+            icon = Icons.Outlined.VpnKey,
+            title = title,
+            summary = current.title,
+            isPersian = LocalHomePersian.current,
+            showDivider = true,
+            hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_VPN,
+            shape = com.uacspoofer.mobile.ui.shell.ZedShapes.BLOB,
+            onClick = { open = true },
+        )
+    }
     if (open) {
         PowChoiceSheet(
             title = title,
@@ -452,6 +450,8 @@ private fun ConnectionModeSettingsRow(showDivider: Boolean) {
             },
             isPersian = LocalHomePersian.current,
             showDivider = false,
+            hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_MODE,
+            shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEX,
             onClick = { open = true },
         )
         if (proxy) {
@@ -543,10 +543,10 @@ private fun SocksPortField(value: Int, onValid: (Int) -> Unit) {
         isError = !valid,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
+            focusedTextColor = UacColors.TextPrimary,
+            unfocusedTextColor = UacColors.TextPrimary,
             focusedBorderColor = UacColors.DisconnectedBlue,
-            unfocusedBorderColor = Color.White.copy(alpha = 0.14f),
+            unfocusedBorderColor = UacColors.TextSecondary.copy(alpha = 0.38f),
             focusedLabelColor = UacColors.TextSecondary,
             unfocusedLabelColor = UacColors.TextSecondary,
             cursorColor = UacColors.DisconnectedBlue,
@@ -574,6 +574,8 @@ private fun KillSwitchSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.Block,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_ROUTING,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.DIAMOND,
         title = homeText("Kill switch", "کلید قطع اضطراری"),
         summary = summary,
         enabled = settings.killSwitch,
@@ -601,6 +603,8 @@ private fun AutoConnectSettingsRow(showDivider: Boolean) {
     val settings by store.settings.collectAsStateWithLifecycle()
     SettingsToggleRow(
         icon = Icons.Outlined.Bolt,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_MONITOR,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.PENTAGON,
         title = homeText("Auto connect", "اتصال خودکار"),
         summary = if (settings.autoConnect) homeText("On", "روشن") else homeText("Off", "خاموش"),
         enabled = settings.autoConnect,
@@ -647,6 +651,8 @@ private fun LanShareSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.WifiTethering,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_PER_APP,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.CLOVER,
         title = homeText("Share VPN on local network", "اشتراک VPN در شبکهٔ محلی"),
         summary = summary,
         enabled = settings.lanShare,
@@ -896,6 +902,8 @@ private fun ManualDirectDomainsSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.Link,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_ROUTING,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEX,
         title = homeText("My direct domains", "دامنه‌های مستقیم من"),
         summary = summary,
         enabled = domains.isNotEmpty(),
@@ -913,7 +921,7 @@ private fun ManualDirectDomainsSettingsRow(showDivider: Boolean) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.05f))
+                            .background(UacColors.TextSecondary.copy(alpha = 0.10f))
                             .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -972,7 +980,7 @@ private fun ManualDirectDomainsSettingsRow(showDivider: Boolean) {
                         keyboardActions = KeyboardActions(onDone = { tryAdd() }),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = UacColors.ConnectedGreen.copy(alpha = 0.55f),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.12f),
+                            unfocusedBorderColor = UacColors.TextSecondary.copy(alpha = 0.30f),
                             cursorColor = UacColors.ConnectedGreen,
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -1022,6 +1030,8 @@ private fun QuicBlockSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.Speed,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_TOOLS,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.CLOVER,
         title = homeText("Block QUIC", "مسدود کردن QUIC"),
         summary = summary,
         enabled = settings.quicBlock,
@@ -1044,6 +1054,8 @@ private fun TrafficUsageSettingsRow(showDivider: Boolean) {
     val monthTotal = monthlyTrafficLabel(monthly.totalBytes)
     SettingsToggleRow(
         icon = Icons.Outlined.Schedule,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_MONITOR,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEPTA,
         title = homeText("Traffic usage", "مصرف ترافیک"),
         summary = homeText("$monthTotal this month", "مصرف این ماه $monthTotal"),
         enabled = false,
@@ -1072,6 +1084,8 @@ private fun DnsSinkholeSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.Dns,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_DNS,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.BURST,
         title = homeText("Block Trackers & Ads", "مسدودسازی ردیاب و تبلیغات"),
         summary = summary,
         enabled = settings.dnsSinkhole,
@@ -1102,6 +1116,8 @@ private fun WebRtcBlockSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.VideocamOff,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_VPN,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEPTA,
         title = homeText("Prevent WebRTC IP Leak", "جلوگیری از نشت IP در WebRTC"),
         summary = summary,
         enabled = settings.webRtcBlock,
@@ -1132,6 +1148,8 @@ private fun Ipv6BlockSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.PublicOff,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_DNS,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEX,
         title = homeText("Prevent IPv6 Leak", "جلوگیری از نشت IPv6"),
         summary = summary,
         enabled = settings.ipv6Block,
@@ -1190,6 +1208,8 @@ private fun GpsSpoofSettingsRow(showDivider: Boolean) {
     }
     SettingsToggleRow(
         icon = Icons.Outlined.MyLocation,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_ROUTING,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEPTA,
         title = homeText("GPS location", "موقعیت GPS"),
         summary = summary,
         enabled = enabled,
@@ -1268,7 +1288,7 @@ private fun LanShareEndpointPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = if (ready) 0.08f else 0.04f))
+                .background(UacColors.TextSecondary.copy(alpha = if (ready) 0.14f else 0.07f))
                 .clickable(enabled = copyValue != null) {
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                         as android.content.ClipboardManager
@@ -1516,30 +1536,6 @@ private fun AppThemeChoice(
 }
 
 @Composable
-private fun SettingsGroup(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val sx = com.uacspoofer.mobile.ui.shell.LocalSx.current
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            title,
-            color = sx.textDim,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp).semantics { heading() },
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(with(com.uacspoofer.mobile.ui.shell.LocalSx.current) { Modifier.clip(RoundedCornerShape(radius)).background(surface) })
-                .animateContentSize(),
-            content = content,
-        )
-    }
-}
-
-@Composable
 private fun SettingsToggleRow(
     icon: ImageVector,
     title: String,
@@ -1551,95 +1547,36 @@ private fun SettingsToggleRow(
     autoExpand: Boolean = false,
     summaryColor: Color? = null,
     onCheckedChange: ((Boolean) -> Unit)? = null,
+    hue: Int = com.uacspoofer.mobile.ui.shell.ZED_HUE_MODE,
+    shape: com.uacspoofer.mobile.ui.shell.ZedShape = com.uacspoofer.mobile.ui.shell.ZedShapes.BLOB,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(autoExpand) }
-    LaunchedEffect(autoExpand) {
-        if (autoExpand) expanded = true
-    }
     val statusColor = summaryColor ?: if (enabled) UacColors.ConnectedGreen else UacColors.TextSecondary
-    val detailsAction = if (expanded) homeText("Hide details", "بستن توضیحات") else homeText("Show details", "نمایش توضیحات")
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+    com.uacspoofer.mobile.ui.shell.ZedToggleRow(
+        icon = icon,
+        title = title,
+        subtitle = homeLatinDigits(summary),
+        hue = hue,
+        shape = shape,
+        checked = enabled,
+        onChange = onCheckedChange ?: {},
+        showSwitch = onCheckedChange != null,
+        subtitleColor = statusColor,
+        expandable = true,
+        initiallyExpanded = autoExpand,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button, onClickLabel = detailsAction) { expanded = !expanded }
-                    .defaultMinSize(minHeight = 60.dp)
-                    .padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SettingsRowIcon(icon, enabled)
-                Spacer(Modifier.size(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        color = UacColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = 22.sp,
-                    )
-                    Text(
-                        homeLatinDigits(summary),
-                        color = statusColor,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.size(4.dp))
-                Box(
-                    modifier = Modifier.size(22.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                        contentDescription = null,
-                        tint = UacColors.TextSecondary.copy(alpha = 0.72f),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            if (onCheckedChange != null) {
-                com.uacspoofer.mobile.ui.shell.SToggle(enabled, onCheckedChange)
-            } else if (false) {
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = onCheckedChange,
-                    modifier = Modifier.semantics { contentDescription = title },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = UacColors.ConnectedGreen,
-                        checkedThumbColor = Color.White,
-                        uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                        uncheckedThumbColor = Color.White.copy(alpha = 0.88f),
-                        uncheckedBorderColor = Color.Transparent,
-                    ),
-                )
-            }
+            Text(
+                homeLatinDigits(help),
+                color = UacColors.TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 21.sp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            extra?.invoke()
         }
-        if (expanded) {
-            Column(
-                modifier = Modifier.padding(start = SettingsRowTextInset, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    homeLatinDigits(help),
-                    color = UacColors.TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                extra?.invoke()
-            }
-        }
-        if (showDivider) SettingsHairline()
     }
 }
 
@@ -1651,43 +1588,18 @@ internal fun SettingsNavRow(
     isPersian: Boolean,
     showDivider: Boolean,
     actionIcon: ImageVector = if (isPersian) Icons.Outlined.ChevronLeft else Icons.Outlined.ChevronRight,
+    hue: Int = com.uacspoofer.mobile.ui.shell.ZED_HUE_VPN,
+    shape: com.uacspoofer.mobile.ui.shell.ZedShape = com.uacspoofer.mobile.ui.shell.ZedShapes.BLOB,
     onClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .defaultMinSize(minHeight = 66.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SettingsRowIcon(icon, enabled = false)
-            Spacer(Modifier.size(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    color = UacColors.TextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    lineHeight = 22.sp,
-                )
-                Text(
-                    homeLatinDigits(summary),
-                    color = UacColors.TextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                )
-            }
-            Icon(
-                actionIcon,
-                contentDescription = null,
-                tint = UacColors.TextSecondary.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        if (showDivider) SettingsHairline()
-    }
+    com.uacspoofer.mobile.ui.shell.ZedMenuRow(
+        icon = icon,
+        title = title,
+        subtitle = homeLatinDigits(summary),
+        hue = hue,
+        shape = shape,
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -1707,6 +1619,8 @@ private fun CrashReportSettingsRow(showDivider: Boolean) {
     }
     SettingsNavRow(
         icon = Icons.Outlined.ContentCopy,
+        hue = com.uacspoofer.mobile.ui.shell.ZED_HUE_SUPPORT,
+        shape = com.uacspoofer.mobile.ui.shell.ZedShapes.BURST,
         title = homeText("Copy crash report", "کپی گزارش خطا"),
         summary = when {
             copied -> homeText("Copied. You can paste it in a message.", "گزارش کپی شد. می‌توانید آن را در پیام جای‌گذاری کنید.")
@@ -1761,27 +1675,11 @@ private fun QuickSettingsTileRow(
 private fun SettingsRowIcon(icon: ImageVector, enabled: Boolean) {
     val sx = com.uacspoofer.mobile.ui.shell.LocalSx.current
     com.uacspoofer.mobile.ui.shell.IconBox(icon, size = 36.dp, tint = if (enabled) sx.accent else sx.textDim)
-    return
-    val tint = if (enabled) UacColors.ConnectedGreen else UacColors.TextSecondary
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .background(tint.copy(alpha = 0.13f), RoundedCornerShape(9.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-    }
 }
 
 @Composable
 private fun SettingsHairline() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = SettingsRowTextInset, end = 14.dp)
-            .height(1.dp)
-            .background(com.uacspoofer.mobile.ui.shell.LocalSx.current.stroke),
-    )
+    // The ZedSecure segment seams (2dp gaps) replaced the in-card hairlines.
 }
 
 private enum class TileRequestResult { ADDED, ALREADY_ADDED, NOT_ADDED, ADD_MANUALLY, ERROR }

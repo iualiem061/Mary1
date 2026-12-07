@@ -72,6 +72,10 @@ class ShellShots {
     @Test fun speed() = shot("speed") { SpeedTab() }
     @Test fun personalize() = shot("personalize") { PersonalizeScreen({}) }
     @Test fun profile() = shot("profile") { ProfileTab({}, {}) }
+    @Test fun settingsLight() = shot("settings-light") { com.uacspoofer.mobile.ui.SettingsScreen(onBack = {}, onOpen = {}) }
+    @Test fun settingsDark() = shot("settings-dark", dark = true) { com.uacspoofer.mobile.ui.SettingsScreen(onBack = {}, onOpen = {}) }
+    @Test fun settingsOceanLight() = shot("settings-ocean-light", palette = FxPalette.OCEAN) { com.uacspoofer.mobile.ui.SettingsScreen(onBack = {}, onOpen = {}) }
+    @Test fun settingsForestDark() = shot("settings-forest-dark", dark = true, palette = FxPalette.FOREST) { com.uacspoofer.mobile.ui.SettingsScreen(onBack = {}, onOpen = {}) }
 
     /** The palette collections of the reference sheet, rendered on the home. */
     @Test fun homeForestDark() = shot("home-forest-dark", dark = true, palette = FxPalette.FOREST) { home(ConnectionState.CONNECTED)() }

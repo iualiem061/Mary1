@@ -178,13 +178,14 @@ fun HomeTab(
 @Composable
 private fun HomeTopBar() {
     val context = LocalContext.current
+    val sx = LocalSx.current
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             androidx.compose.ui.res.painterResource(R.drawable.brand_logo), null,
-            Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)),
+            Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(sx.accentDeep).padding(5.dp),
         )
         Spacer(Modifier.width(10.dp))
         Text("FX VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
@@ -247,7 +248,7 @@ private fun StatusHeroCard(
             Text(
                 sub,
                 style = MaterialTheme.typography.bodyMedium,
-                color = sx.onAccentDeep.copy(alpha = 0.82f),
+                color = sx.onAccentDeep.copy(alpha = 0.92f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -333,7 +334,7 @@ private fun LocationRow(state: ConnectionState, location: CurrentLocation, onOpe
             Text(
                 subtitle,
                 style = MaterialTheme.typography.labelMedium,
-                color = sx.onAccentDeep.copy(alpha = 0.72f),
+                color = sx.onAccentDeep.copy(alpha = 0.88f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -558,7 +559,7 @@ private fun FactTilesRow(state: ConnectionState) {
             if (live) {
                 SessionClock(27.sp)
             } else {
-                Text("—", style = MaterialTheme.typography.titleMedium, color = LocalSx.current.textFaint, maxLines = 1)
+                Text("—", style = MaterialTheme.typography.titleMedium, color = LocalSx.current.textDim, maxLines = 1)
             }
         }
         FactTile(
@@ -644,7 +645,7 @@ private fun RecentPicks(onConnect: () -> Unit) {
         Text(
             "مکان‌های اخیر",
             style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp),
-            color = sx.textFaint,
+            color = sx.textDim,
             maxLines = 1,
             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
         )

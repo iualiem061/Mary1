@@ -102,68 +102,24 @@ private fun ExtrasRow(
     summaryColor: Color? = null,
     checked: Boolean? = null,
     onCheckedChange: ((Boolean) -> Unit)? = null,
+    hue: Int = com.uacspoofer.mobile.ui.shell.ZED_HUE_TOOLS,
+    shape: com.uacspoofer.mobile.ui.shell.ZedShape = com.uacspoofer.mobile.ui.shell.ZedShapes.HEPTA,
     content: @Composable () -> Unit,
 ) {
-    var expanded by rememberSaveable(title) { mutableStateOf(false) }
-    val tint = if (active) UacColors.ConnectedGreen else UacColors.TextSecondary
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .defaultMinSize(minHeight = 60.dp)
-                    .padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.size(32.dp).background(tint.copy(alpha = 0.13f), RoundedCornerShape(9.dp)),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp)) }
-                Spacer(Modifier.size(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(title, color = UacColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
-                    Text(summary, color = summaryColor ?: tint, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 2)
-                }
-                Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    null,
-                    tint = UacColors.TextSecondary.copy(alpha = 0.72f),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            if (checked != null && onCheckedChange != null) {
-                Switch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    modifier = Modifier.semantics { contentDescription = title },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = UacColors.ConnectedGreen,
-                        checkedThumbColor = Color.White,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                        uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                    ),
-                )
-            }
-        }
-        if (expanded) {
-            Column(
-                Modifier.padding(start = ExtrasTextInset, end = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) { content() }
-        }
-        if (showDivider) {
-            Box(
-                Modifier.fillMaxWidth().padding(start = ExtrasTextInset, end = 14.dp).height(1.dp)
-                    .background(Color.White.copy(alpha = 0.07f)),
-            )
-        }
-    }
+    val tint = summaryColor ?: if (active) UacColors.ConnectedGreen else UacColors.TextSecondary
+    com.uacspoofer.mobile.ui.shell.ZedToggleRow(
+        icon = icon,
+        title = title,
+        subtitle = summary,
+        hue = hue,
+        shape = shape,
+        checked = checked ?: active,
+        onChange = onCheckedChange ?: {},
+        showSwitch = checked != null && onCheckedChange != null,
+        subtitleColor = tint,
+        expandable = true,
+        expandedContent = content,
+    )
 }
 
 @Composable
