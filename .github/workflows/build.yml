@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/geph-out
-          key: geph5-client-cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35-rust1.100.1-ndk26.3-api24-allabis-v3
+          key: geph5-client-cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35-rust1.100.1-ndk26.3-api24-allabis-v4
       - name: Install Rust for Geph
         if: steps.geph-cache.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@master
@@ -102,8 +102,11 @@ jobs:
         # The NDK r26 assembler rejects OpenSSL's SM4 AVX-512 assembly for x86_64
         # (vsm4rnds4). openssl-src has no env switch for no-asm, so after `cargo fetch`
         # we patch its Configure call in the cargo registry to always pass no-asm for the
-        # x86 targets (the arm builds above keep their assembly). Best effort: a failure
-        # ships the x86_64 APK without the Geph engine instead of blocking the release.
+        # x86 targets (the arm builds above keep their assembly). The already-compiled
+        # openssl-sys build script is cleaned so cargo rebuilds it from the patched source
+        # (registry fingerprints are checksum-based and would otherwise skip the rebuild).
+        # Best effort: a failure ships the x86_64 APK without the Geph engine instead of
+        # blocking the release.
         continue-on-error: true
         if: steps.geph-cache.outputs.cache-hit != 'true'
         run: |
@@ -116,6 +119,7 @@ jobs:
           sed -i 's|            \.arg("no-shared")|            .arg("no-asm")\n            .arg("no-shared")|' "$osrc/src/lib.rs"
           after=$(grep -c 'no-asm' "$osrc/src/lib.rs")
           test "$after" -gt "$before" || { echo "no-asm patch did not apply (count $before -> $after)"; exit 1; }
+          cargo clean -p openssl-src -p openssl-sys
           export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
           cargo ndk -t x86_64 --platform 24 build --release --locked -p geph5-client --bin geph5-client
