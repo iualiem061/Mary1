@@ -142,30 +142,35 @@ internal const val ZED_HUE_UPDATE = 5
 
 /** Soft rounded polygon (ZedSecure's cookie/clover family) drawn with quadratic corners. */
 internal fun zedPolygonShape(sides: Int, rotationDeg: Float, corner: Float = 0.34f): Shape =
-    Shape { size, _, _ ->
-        val path = Path()
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val r = minOf(size.width, size.height) / 2f
-        val pts = Array(sides) { i ->
-            val a = Math.toRadians((rotationDeg + i * 360f / sides).toDouble())
-            Offset(c.x + (r * Math.cos(a)).toFloat(), c.y + (r * Math.sin(a)).toFloat())
-        }
-        // Curves start/end at edge points pulled toward the next vertex by [corner];
-        // each curve bends through the vertex: corner -> 1 is the sharp polygon.
-        val starts = Array(sides) { i ->
-            val a = pts[i]
-            val b = pts[(i + 1) % sides]
-            Offset(a.x + (b.x - a.x) * (1f - corner), a.y + (b.y - a.y) * (1f - corner))
-        }
-        path.moveTo(starts[sides - 1].x, starts[sides - 1].y)
-        for (i in 0 until sides) {
-            val v = pts[i]
-            val end = starts[i]
-            path.quadraticBezierTo(v.x, v.y, end.x, end.y)
-        }
-        path.close()
-        Outline.Generic(path)
+    object : Shape {
+        override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+            Outline.Generic(buildZedPolygon(size, sides, rotationDeg, corner))
     }
+
+private fun buildZedPolygon(size: Size, sides: Int, rotationDeg: Float, corner: Float): Path {
+    val path = Path()
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val r = minOf(size.width, size.height) / 2f
+    val pts = Array(sides) { i ->
+        val a = Math.toRadians((rotationDeg + i * 360f / sides).toDouble())
+        Offset(c.x + (r * Math.cos(a)).toFloat(), c.y + (r * Math.sin(a)).toFloat())
+    }
+    // Curves start/end at edge points pulled toward the next vertex by [corner];
+    // each curve bends through the vertex: corner -> 1 is the sharp polygon.
+    val starts = Array(sides) { i ->
+        val a = pts[i]
+        val b = pts[(i + 1) % sides]
+        Offset(a.x + (b.x - a.x) * (1f - corner), a.y + (b.y - a.y) * (1f - corner))
+    }
+    path.moveTo(starts[sides - 1].x, starts[sides - 1].y)
+    for (i in 0 until sides) {
+        val v = pts[i]
+        val end = starts[i]
+        path.quadraticBezierTo(v.x, v.y, end.x, end.y)
+    }
+    path.close()
+    return path
+}
 
 /** The art shapes used by the badges: each row kind gets its own silhouette. */
 internal data class ZedShape(val sides: Int, val rotation: Float) {
