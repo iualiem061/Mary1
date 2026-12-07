@@ -235,8 +235,8 @@ internal fun ZedSegmentedColumn(modifier: Modifier = Modifier, content: @Composa
         layout(width, height) {
             var y = 0
             var index = 0
-            val outer = 26.dp.roundToPx()
-            val inner = 6.dp.roundToPx()
+            val outer = 26.dp
+            val inner = 6.dp
             placeables.forEach { p ->
                 if (p.height == 0) {
                     p.place(0, y)
