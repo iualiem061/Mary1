@@ -120,7 +120,9 @@ object FxMotion {
 
 /** The standard "protected" green for text/labels on black. */
 internal val PRISM_GREEN_DARK = Color(0xFF3EDC84)
-internal val PRISM_GREEN_LIGHT = Color(0xFF15803D)
+// Light-mode green lowered one step (green-800) so status lines clear WCAG AA (~5.2:1)
+// on light surfaces instead of sitting at ~4.1:1 where it reads washed-out.
+internal val PRISM_GREEN_LIGHT = Color(0xFF166534)
 
 // ------------------------------------------------------------------ M3 type + shapes
 
