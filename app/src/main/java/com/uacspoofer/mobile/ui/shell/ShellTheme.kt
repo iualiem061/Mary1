@@ -77,7 +77,7 @@ import com.uacspoofer.mobile.ui.PingQuality
 import com.uacspoofer.mobile.ui.pingQuality
 
 /*
- * FX 8.1 BENTO — the design core, rebuilt on ZedSecure's Bento language:
+ * Mary 8.1 BENTO — the design core, rebuilt on ZedSecure's Bento language:
  *
  *  - ZedSecure Bento: the material itself — solid opaque blocks on flat ground,
  *    a neutral surface ladder, one green doing the talking, generous metric gaps
@@ -226,7 +226,7 @@ data class SxColors(
     val accent2: Color,
     /** Dot grid visibility (kept for API compatibility; Prism stage draws none). */
     val gridAlpha: Float = 0f,
-    /** Frosted fill of a glass pane — FX 8.1: a solid opaque surface fill. */
+    /** Frosted fill of a glass pane — Mary 8.1: a solid opaque surface fill. */
     val glassTint: Color = Color(0xFF141414),
     /** Solid opaque fill of a raised pane. */
     val glassTintHigh: Color = Color(0xFF1C1C1C),
@@ -234,7 +234,7 @@ data class SxColors(
     val glassEdgeTop: Color = Color(0xFF2A2A2A),
     /** Retained for compatibility; the standard pane draws the plain hairline. */
     val glassEdgeLow: Color = Color(0xFF2A2A2A),
-    /** Aurora strength — always 0 on FX 8.1 (flat standard stage, no glows). */
+    /** Aurora strength — always 0 on Mary 8.1 (flat standard stage, no glows). */
     val prism: Float = 0f,
     /** The deep stage tone of the palette — the connected connect bar and the hero pane. */
     val accentDeep: Color = Color(0xFF2A2A2A),
@@ -243,13 +243,15 @@ data class SxColors(
     /** The soft white overlay chip that sits on the deep stage (hero pills). */
     val chipOnStage: Color = Color(0x1FFFFFFF),
 ) {
-    /** Signal gradient — FX 8.1 keeps it flat: the accent itself, no second hue. */
+    /** Signal gradient — Mary 8.1 keeps it flat: the accent itself, no second hue. */
     fun accentGrad(vertical: Boolean = true): Brush = Brush.verticalGradient(listOf(accent, accent))
 
     /** Ping quality -> status color. */
     fun pingColor(ms: Long?, timedOut: Boolean = false): Color = when (pingQuality(ms, timedOut)) {
         PingQuality.GREAT -> good
-        PingQuality.GOOD -> Color(0xFF38B2A3)
+        // The "good" teal is real text (ping values); the dark-mode teal (#38B2A3) is only
+        // ~2.4:1 on light surfaces, so light mode steps down to a deep teal (~5:1, AA).
+        PingQuality.GOOD -> if (light) Color(0xFF0B6B62) else Color(0xFF38B2A3)
         PingQuality.SLOW -> warn
         PingQuality.BAD -> bad
         // The unknown dash is real text (پینگ —), so it reads like secondary text.
@@ -286,7 +288,9 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel, tones: F
         accent = s.primary,
         onAccent = s.onPrimary,
         good = if (lightBg) PRISM_GREEN_LIGHT else PRISM_GREEN_DARK,
-        warn = if (lightBg) Color(0xFFC77700) else Color(0xFFFFB74D),
+        // Light-mode amber deepened to ~5:1 on the light containers (the 8.2 #C77700 sat at
+        // ~2.7-3.5:1 and read washed out); dark mode keeps the bright amber.
+        warn = if (lightBg) Color(0xFF8A4B00) else Color(0xFFFFB74D),
         bad = s.error,
         radius = 16.dp,
         textScale = prefs.textScale,
@@ -319,7 +323,7 @@ private fun fxSxFor(s: ColorScheme, prefs: ShellPrefs, anim: AnimLevel, tones: F
 // ------------------------------------------------------------------ the stage
 
 /**
- * The FX 8.1 stage: one flat, standard surface — solid ground, no aurora, no
+ * The Mary 8.1 stage: one flat, standard surface — solid ground, no aurora, no
  * glows, no gradient. Calm black; the panes sit on it as solid blocks.
  */
 internal fun DrawScope.drawPrism(sx: SxColors, size: Size, boost: Float = 1f) {

@@ -10,9 +10,9 @@ const vazir = Vazirmatn({
 });
 
 export const metadata: Metadata = {
-  title: "FX VPN — کلاینت VPN اندروید با طراحی Liquid Glass",
+  title: "Mary VPN — کلاینت VPN اندروید با طراحی Liquid Glass",
   description:
-    "FX VPN یک کلاینت VPN اندروید، فارسی و راست‌به‌چپ است: چند موتور اتصال در یک برنامه، رابط Liquid Glass و اکسنت آبی. AGPL-3.0.",
+    "Mary VPN یک کلاینت VPN اندروید، فارسی و راست‌به‌چپ است: چند موتور اتصال در یک برنامه، رابط Liquid Glass و اکسنت آبی. AGPL-3.0.",
   icons: { icon: "/logo.png" },
 };
 

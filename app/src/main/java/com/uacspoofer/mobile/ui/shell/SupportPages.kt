@@ -127,7 +127,7 @@ internal fun copyToClipboard(context: Context, label: String, text: String) {
     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
-internal fun shareText(context: Context, text: String, subject: String = "FX VPN") {
+internal fun shareText(context: Context, text: String, subject: String = "Mary VPN") {
     runCatching {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, subject)
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -207,7 +207,7 @@ internal fun ReportPage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
         }
     }
     val device = remember {
-        "FX VPN ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAndroid ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n${Build.MANUFACTURER} ${Build.MODEL}"
+        "Mary VPN ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAndroid ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n${Build.MANUFACTURER} ${Build.MODEL}"
     }
     SubPage("گزارش مشکل", onBack, subtitle = "مشکل را با لاگ و مشخصات دستگاه ثبت کنید") {
         item(key = "how") {
@@ -233,12 +233,12 @@ internal fun ReportPage(onBack: () -> Unit, onOpen: (Route) -> Unit) {
                     tint = if (hasCrash) sx.bad else sx.textDim,
                     onClick = if (hasCrash) ({
                         val payload = CrashReportStore.copyPayload(context)
-                        if (!payload.isNullOrBlank()) { copyToClipboard(context, "FX VPN crash report", payload); notice = "گزارش خطا کپی شد" }
+                        if (!payload.isNullOrBlank()) { copyToClipboard(context, "Mary VPN crash report", payload); notice = "گزارش خطا کپی شد" }
                     }) else null,
                 )
                 RowDivider()
                 SRow(Icons.Outlined.PhoneAndroid, "مشخصات دستگاه", device.replace("\n", " · ")) {
-                    copyToClipboard(context, "FX VPN device", device); notice = "مشخصات کپی شد"
+                    copyToClipboard(context, "Mary VPN device", device); notice = "مشخصات کپی شد"
                 }
             }
         }
@@ -296,14 +296,14 @@ internal fun SharePage(onBack: () -> Unit) {
         if (subs.isEmpty()) item(key = "subs-empty") { EmptyState("لینک اشتراکی اضافه نشده است.") }
         items(subs, key = { "s:" + it.id }) { s ->
             ShareRow(null, s.name.ifBlank { "اشتراک" }, "${s.profileIds.size} کانفیگ", onCopy = {
-                copyToClipboard(context, "FX VPN subscription", s.url); notice = "لینک اشتراک کپی شد"
+                copyToClipboard(context, "Mary VPN subscription", s.url); notice = "لینک اشتراک کپی شد"
             }, onQr = { qr = s.name to s.url }, onShare = { shareText(context, s.url) })
         }
         item(key = "cfg-h") {
             SectionTitle("کانفیگ‌ها") {
                 val all = configs.orEmpty()
                 if (all.isNotEmpty()) SChip("کپی همه", icon = Icons.Outlined.ContentCopy, onClick = {
-                    copyToClipboard(context, "FX VPN configurations", all.joinToString("\n") { it.payload }); notice = "${all.size} کانفیگ کپی شد"
+                    copyToClipboard(context, "Mary VPN configurations", all.joinToString("\n") { it.payload }); notice = "${all.size} کانفیگ کپی شد"
                 })
             }
         }
@@ -312,7 +312,7 @@ internal fun SharePage(onBack: () -> Unit) {
         else if (list.isEmpty()) item(key = "cfg-empty") { EmptyState("کانفیگی اضافه نشده است.") }
         else items(list, key = { "c:" + it.key }) { c ->
             ShareRow(c.code, c.title, c.subtitle, onCopy = {
-                copyToClipboard(context, "FX VPN configuration", c.payload); notice = "کانفیگ کپی شد"
+                copyToClipboard(context, "Mary VPN configuration", c.payload); notice = "کانفیگ کپی شد"
             }, onQr = { qr = c.title to c.payload }, onShare = { shareText(context, c.payload) })
         }
     }

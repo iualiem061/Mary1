@@ -17,7 +17,7 @@ import {
 
 /* ------------------------------------------------------------------ brand */
 // لینک مخزن: فعلاً فقط همین یک ثابت را عوض کنید تا همه‌جای صفحه به‌روز شود.
-const REPO = "https://github.com/iualiem061/fxvpn";
+const REPO = "https://github.com/iualiem061/Mary1";
 
 /* ------------------------------------------------------------------ icons */
 // آیکون‌های SVG با currentColor و بدون width/height — glisse خودش اندازه می‌دهد.
@@ -181,7 +181,7 @@ export default function Home() {
             aria-label="نوار بالا"
             items={[
               [{ label: "خانه", icon: <IconHome />, onSelect: () => scrollTo("engines") }],
-              <ToolbarTitle title="FX VPN" subtitle="FX Studio · اندروید" />,
+              <ToolbarTitle title="Mary VPN" subtitle="FX Studio · اندروید" />,
               "spacer",
               [{ label: "موتورها", onSelect: () => scrollTo("engines") }, { label: "امکانات", onSelect: () => scrollTo("features") }],
               <Menu
@@ -196,8 +196,8 @@ export default function Home() {
         </div>
 
         <div className="hero-inner">
-          <img src="/logo.png" alt="نشان FX VPN" width={132} height={132} style={{ borderRadius: "32px", filter: "drop-shadow(0 18px 40px rgba(10,132,255,0.35))" }} />
-          <h1 className="hero-title">FX VPN</h1>
+          <img src="/logo.png" alt="نشان Mary VPN" width={132} height={132} style={{ borderRadius: "32px", filter: "drop-shadow(0 18px 40px rgba(10,132,255,0.35))" }} />
+          <h1 className="hero-title">Mary VPN</h1>
           <p className="hero-sub">
             کلاینت VPN اندروید، فارسی و راست‌به‌چپ — چند موتور اتصال در یک برنامه، با رابط کاربری
             <span className="hero-badge"> FX Studio</span>: چیدمان تمیز با نوار پایین، سطوح روشن و دقیق، دکمه اتصال بزرگ و حرکت فنری.
@@ -366,7 +366,7 @@ export default function Home() {
 
       {/* ------------------------------------------------------------ download */}
       <section className="section download" id="download">
-        <h2 className="download-title">FX VPN را امتحان کنید</h2>
+        <h2 className="download-title">Mary VPN را امتحان کنید</h2>
         <p className="download-sub">
           برای گوشی‌های ۶۴ بیتی فایل arm64-v8a و برای گوشی‌های ۳۲ بیتی قدیمی‌تر فایل armeabi-v7a را نصب کنید (اندروید ۷ به بالا).
           اگر مطمئن نیستید، اول arm64-v8a را امتحان کنید.
@@ -386,13 +386,13 @@ export default function Home() {
         <Glass style={{ borderRadius: 28, padding: "28px 34px", display: "flex", flexDirection: "column", gap: 14, alignItems: "center", maxWidth: 760 }}>
           <div className="wordmark">
             <img src="/logo.png" alt="" width={44} height={44} style={{ borderRadius: 12 }} />
-            FX VPN
+            Mary VPN
           </div>
           <p className="footer-note">
-            FX VPN نرم‌افزار آزاد با مجوز AGPL-3.0 است و به‌عنوان یک فورک مستقل با نام، نشان و رابط کاربری جدید، بر پایه‌ی زنجیره‌ی
+            Mary VPN نرم‌افزار آزاد با مجوز AGPL-3.0 است و به‌عنوان یک فورک مستقل با نام، نشان و رابط کاربری جدید، بر پایه‌ی زنجیره‌ی
             پروژه‌های متن‌باز Aether و Blackdey ساخته شده است؛ سپاس از همه‌ی کتابخانه‌های متن‌باز استفاده‌شده.
           </p>
-          <p className="footer-note muted">© {new Date().getFullYear()} FX VPN · فارسی و راست‌به‌چپ</p>
+          <p className="footer-note muted">© {new Date().getFullYear()} Mary VPN · فارسی و راست‌به‌چپ</p>
         </Glass>
       </footer>
 

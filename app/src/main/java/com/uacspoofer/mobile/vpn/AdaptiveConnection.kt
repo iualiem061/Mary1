@@ -280,7 +280,7 @@ class NetworkFingerprintResolver(context: Context) {
             connection.instanceFollowRedirects = true
             connection.useCaches = false
             connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("User-Agent", "FXVPN/${BuildConfig.VERSION_NAME}")
+            connection.setRequestProperty("User-Agent", "MaryVPN/${BuildConfig.VERSION_NAME}")
             check(connection.responseCode in 200..299) { "identity HTTP ${connection.responseCode}" }
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText().take(32_768) })
             val nested = json.optJSONObject("connection")
@@ -945,8 +945,8 @@ class AdaptiveCandidatePlanner(
         val raw = when (network.carrierClass) {
             "mci" -> buildList {
                 directCandidate?.let(::add)
-                add(candidate("uac-primary-google", "FX VPN primary + Google DNS", primary, settings, AdaptiveDnsResolvers.GOOGLE))
-                add(candidate("uac-primary-cloudflare-fast", "FX VPN low delay + Cloudflare DNS", primary, settings.copy(finalmaskDelayMs = 0), AdaptiveDnsResolvers.CLOUDFLARE))
+                add(candidate("uac-primary-google", "Mary VPN primary + Google DNS", primary, settings, AdaptiveDnsResolvers.GOOGLE))
+                add(candidate("uac-primary-cloudflare-fast", "Mary VPN low delay + Cloudflare DNS", primary, settings.copy(finalmaskDelayMs = 0), AdaptiveDnsResolvers.CLOUDFLARE))
                 MCI_EDGE_POOL_ADDRESSES.forEachIndexed { index, address ->
                     val edge = MciEdge(
                         address = address,
@@ -958,17 +958,17 @@ class AdaptiveCandidatePlanner(
                     add(
                         candidate(
                             id = "uac-edge-pool-${address.replace('.', '-')}",
-                            label = "FX VPN edge $address",
+                            label = "Mary VPN edge $address",
                             edge = edge,
                             settings = settings,
                             resolver = resolver,
                         ),
                     )
                 }
-                add(candidate("uac-fallback-quad9", "FX VPN fallback + Quad9 DNS", fallback, settings, AdaptiveDnsResolvers.QUAD9))
-                add(candidate("uac-cdn-a-adguard", "FX VPN CDN A + AdGuard DNS", cdnRescueA, settings.copy(finalmaskDelayMs = 15), AdaptiveDnsResolvers.ADGUARD))
-                add(candidate("uac-cdn-b-opendns", "FX VPN CDN B + OpenDNS", cdnRescueB, settings.copy(finalmaskDelayMs = 0), AdaptiveDnsResolvers.OPENDNS))
-                add(candidate("uac-primary-deep-google", "FX VPN deep-fragment rescue", primary.copy(finalmaskMaxSplit = 100), settings.copy(finalmaskDelayMs = 5), AdaptiveDnsResolvers.GOOGLE))
+                add(candidate("uac-fallback-quad9", "Mary VPN fallback + Quad9 DNS", fallback, settings, AdaptiveDnsResolvers.QUAD9))
+                add(candidate("uac-cdn-a-adguard", "Mary VPN CDN A + AdGuard DNS", cdnRescueA, settings.copy(finalmaskDelayMs = 15), AdaptiveDnsResolvers.ADGUARD))
+                add(candidate("uac-cdn-b-opendns", "Mary VPN CDN B + OpenDNS", cdnRescueB, settings.copy(finalmaskDelayMs = 0), AdaptiveDnsResolvers.OPENDNS))
+                add(candidate("uac-primary-deep-google", "Mary VPN deep-fragment rescue", primary.copy(finalmaskMaxSplit = 100), settings.copy(finalmaskDelayMs = 5), AdaptiveDnsResolvers.GOOGLE))
             }
             "irancell" -> buildList {
                 directCandidate?.let(::add)

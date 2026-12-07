@@ -30,7 +30,7 @@ jobs:
         with:
           go-version: '1.25.x'
           cache: false
-      - name: Build Foxy sing-box (Vauth/sing-box v1.0.0-masque) for arm64-v8a and armeabi-v7a
+      - name: Build Foxy sing-box (Vauth/sing-box v1.0.0-masque) for arm64-v8a, armeabi-v7a, x86_64
         run: |
           git clone --depth 1 --branch v1.0.0-masque https://github.com/Vauth/sing-box.git "$RUNNER_TEMP/foxybox"
           cd "$RUNNER_TEMP/foxybox"
@@ -50,23 +50,40 @@ jobs:
           export ANDROID_NDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
           build_one arm64-v8a arm64 "" aarch64-linux-android24-clang
           build_one armeabi-v7a arm 7 armv7a-linux-androideabi24-clang
+          build_one x86_64 amd64 "" x86_64-linux-android24-clang
+      - name: Build Foxy sing-box for x86 (best effort)
+        # 32-bit x86 is legacy (old emulators); a failure here must not block the release.
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/foxybox"
+          out="$GITHUB_WORKSPACE/app/src/main/jniLibs/x86/libfoxybox.so"
+          mkdir -p "$(dirname "$out")"
+          export ANDROID_NDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
+          if ! GOOS=android GOARCH=386 CGO_ENABLED=0 go build -trimpath -buildvcs=false \
+              -tags with_quic,with_utls -ldflags "-s -w -buildid=" -o "$out" ./cmd/sing-box; then
+            cc="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android24-clang"
+            GOOS=android GOARCH=386 CGO_ENABLED=1 CC="$cc" go build -trimpath -buildvcs=false \
+              -tags with_quic,with_utls -ldflags "-s -w -buildid=" -o "$out" ./cmd/sing-box
+          fi
+          ls -l "$out"; sha256sum "$out"
       # Geph engine: geph5-client built from Geph's public source (MPL-2.0), pinned to the tag
-      # geph5-client-v0.5.5 = commit cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35, for the two APK ABIs.
-      # Placed as jniLibs/<abi>/libgeph.so and exec'd from nativeLibraryDir like libfoxybox.so.
-      # The two binaries are cached per commit + toolchain, so only the first run pays for the build.
+      # geph5-client-v0.5.5 = commit cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35, for arm64-v8a,
+      # armeabi-v7a, x86_64 and (best effort) x86. Placed as jniLibs/<abi>/libgeph.so and exec'd
+      # from nativeLibraryDir like libfoxybox.so. The binaries are cached per commit + toolchain,
+      # so only the first run pays for the build.
       - name: Restore Geph binaries
         id: geph-cache
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/geph-out
-          key: geph5-client-cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35-rust1.100.1-ndk26.3-api24-v1
+          key: geph5-client-cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35-rust1.100.1-ndk26.3-api24-allabis-v2
       - name: Install Rust for Geph
         if: steps.geph-cache.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
-          targets: aarch64-linux-android,armv7-linux-androideabi
-      - name: Build Geph (geph5-client v0.5.5) for arm64-v8a and armeabi-v7a
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - name: Build Geph (geph5-client v0.5.5) for arm64-v8a, armeabi-v7a, x86_64
         if: steps.geph-cache.outputs.cache-hit != 'true'
         run: |
           cargo install cargo-ndk --version 4.1.2 --locked
@@ -75,19 +92,42 @@ jobs:
           test "$(git rev-parse HEAD)" = cf2d90fbbd933b145c6fe1e426b4c908cdb9ca35
           export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
-          cargo ndk -t arm64-v8a -t armeabi-v7a --platform 24 build --release --locked -p geph5-client --bin geph5-client
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 24 build --release --locked -p geph5-client --bin geph5-client
           strip="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
-          mkdir -p "$RUNNER_TEMP/geph-out/arm64-v8a" "$RUNNER_TEMP/geph-out/armeabi-v7a"
+          mkdir -p "$RUNNER_TEMP/geph-out/arm64-v8a" "$RUNNER_TEMP/geph-out/armeabi-v7a" "$RUNNER_TEMP/geph-out/x86_64"
           cp target/aarch64-linux-android/release/geph5-client "$RUNNER_TEMP/geph-out/arm64-v8a/libgeph.so"
           cp target/armv7-linux-androideabi/release/geph5-client "$RUNNER_TEMP/geph-out/armeabi-v7a/libgeph.so"
-          "$strip" --strip-unneeded "$RUNNER_TEMP/geph-out/arm64-v8a/libgeph.so" "$RUNNER_TEMP/geph-out/armeabi-v7a/libgeph.so"
+          cp target/x86_64-linux-android/release/geph5-client "$RUNNER_TEMP/geph-out/x86_64/libgeph.so"
+          "$strip" --strip-unneeded "$RUNNER_TEMP/geph-out/arm64-v8a/libgeph.so" "$RUNNER_TEMP/geph-out/armeabi-v7a/libgeph.so" "$RUNNER_TEMP/geph-out/x86_64/libgeph.so"
+      - name: Build Geph for x86 (best effort)
+        # 32-bit x86 is legacy (old emulators); a failure here must not block the release.
+        continue-on-error: true
+        if: steps.geph-cache.outputs.cache-hit != 'true'
+        run: |
+          cd "$RUNNER_TEMP/geph5"
+          export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/26.3.11579264"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          cargo ndk -t x86 --platform 24 build --release --locked -p geph5-client --bin geph5-client
+          strip="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          mkdir -p "$RUNNER_TEMP/geph-out/x86"
+          cp target/i686-linux-android/release/geph5-client "$RUNNER_TEMP/geph-out/x86/libgeph.so"
+          "$strip" --strip-unneeded "$RUNNER_TEMP/geph-out/x86/libgeph.so"
       - name: Place Geph binaries
         run: |
-          for abi in arm64-v8a armeabi-v7a; do
+          # The phone ABIs and x86_64 are required; 32-bit x86 is optional (best effort).
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -f "$RUNNER_TEMP/geph-out/$abi/libgeph.so" || { echo "missing required libgeph.so for $abi"; exit 1; }
             mkdir -p "app/src/main/jniLibs/$abi"
             cp "$RUNNER_TEMP/geph-out/$abi/libgeph.so" "app/src/main/jniLibs/$abi/libgeph.so"
             ls -l "app/src/main/jniLibs/$abi/libgeph.so"; sha256sum "app/src/main/jniLibs/$abi/libgeph.so"
           done
+          if test -f "$RUNNER_TEMP/geph-out/x86/libgeph.so"; then
+            mkdir -p "app/src/main/jniLibs/x86"
+            cp "$RUNNER_TEMP/geph-out/x86/libgeph.so" "app/src/main/jniLibs/x86/libgeph.so"
+            ls -l "app/src/main/jniLibs/x86/libgeph.so"
+          else
+            echo "WARNING: libgeph.so for x86 unavailable; the x86 APK ships without the Geph engine."
+          fi
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare release signing
         env:
@@ -96,7 +136,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/signing"
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing/release.jks"
-          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=fxvpn\nkeyPassword=%s\n' "$KEY_PASSWORD" "$KEY_PASSWORD" > "$RUNNER_TEMP/signing/signing.properties"
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=maryvpn\nkeyPassword=%s\n' "$KEY_PASSWORD" "$KEY_PASSWORD" > "$RUNNER_TEMP/signing/signing.properties"
       - name: Assemble release
         env:
           SIGNING_PROPERTIES: ${{ runner.temp }}/signing/signing.properties
@@ -104,35 +144,36 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --stacktrace --no-daemon
           v=$(grep -m1 'versionName = ' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
-          for abi in armeabi-v7a arm64-v8a universal; do
-            test -f "app/build/outputs/apk/release/FXVPN-$v-$abi.apk" || { echo "missing FXVPN-$v-$abi.apk"; ls app/build/outputs/apk/release; exit 1; }
+          for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
+            test -f "app/build/outputs/apk/release/MaryVPN-$v-$abi.apk" || { echo "missing MaryVPN-$v-$abi.apk"; ls app/build/outputs/apk/release; exit 1; }
           done
           ls -l app/build/outputs/apk/release
       - uses: actions/upload-artifact@v4
         with:
-          name: FXVPN-apk
+          name: MaryVPN-apk
           path: app/build/outputs/apk/release/*.apk
           retention-days: 14
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/FXVPN-*-armeabi-v7a.apk app/build/outputs/apk/release/FXVPN-*-arm64-v8a.apk app/build/outputs/apk/release/FXVPN-*-universal.apk --title "FX VPN $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/MaryVPN-*-armeabi-v7a.apk app/build/outputs/apk/release/MaryVPN-*-arm64-v8a.apk app/build/outputs/apk/release/MaryVPN-*-x86.apk app/build/outputs/apk/release/MaryVPN-*-x86_64.apk app/build/outputs/apk/release/MaryVPN-*-universal.apk --title "Mary VPN $GITHUB_REF_NAME" --generate-notes
       - name: Publish APK to apk-builds branch
         if: github.ref == 'refs/heads/main'
         run: |
-          # The universal APK (~230 MB) exceeds GitHub's 100 MB per-file limit on git branches,
-          # so the branch carries the two ABI APKs; the universal APK is published via Releases.
+          # GitHub caps files on git branches at 100 MB; APKs over that (e.g. the universal APK)
+          # are only published via Releases. Everything under the cap goes to the apk-builds branch.
           mkdir /tmp/out
-          cp app/build/outputs/apk/release/*-armeabi-v7a.apk app/build/outputs/apk/release/*-arm64-v8a.apk /tmp/out/
+          find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -size -95M -exec cp {} /tmp/out/ \; || true
+          ls -l /tmp/out
           cd /tmp/out
           git init -q -b apk-builds
-          git -c user.name=fxvpn-ci -c user.email=ci@users.noreply.github.com add -A
-          git -c user.name=fxvpn-ci -c user.email=ci@users.noreply.github.com commit -qm "APK ${GITHUB_SHA::7}"
+          git -c user.name=maryvpn-ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=maryvpn-ci -c user.email=ci@users.noreply.github.com commit -qm "APK ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-builds
 
   shots:
-    # UI screenshots of the FX VPN 1.1.0 shell rendered with Robolectric (native graphics, x86_64).
+    # UI screenshots of the Mary VPN 1.1.0 shell rendered with Robolectric (native graphics, x86_64).
     # Informational only: it never blocks the APK build.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

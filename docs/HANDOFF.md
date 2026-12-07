@@ -1,15 +1,15 @@
-# FX VPN: handoff
+# Mary VPN: handoff
 
 Android VPN client (Kotlin, Jetpack Compose), Persian / RTL UI with Vazirmatn UI FD.
 A modified fork of an AGPL-3.0 project (see `NOTICE.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`).
 This file is enough to continue from the repository alone. No secrets are kept here.
 
-> **Fork note (FX VPN).** This repository is the FX VPN fork: full rename to **FX VPN**,
+> **Fork note (Mary VPN).** This repository is the Mary VPN fork: full rename to **Mary VPN**,
 > new identity (`applicationId app.fx.vpn`, fresh versioning 1.0.0 / 1), the Liquid Glass
 > palette (iOS-blue accent family) applied through the central theme tokens, a new glass-lens
 > icon set, and the upstream Telegram/links removed from the UI. Project history below this
 > note is the upstream handoff log, kept for technical context; older brand names inside it
-> (Simorgh / FX VPN / FX VPN) refer to previous identities of the same lineage.
+> (Simorgh / Mary VPN / Mary VPN) refer to previous identities of the same lineage.
 
 ## Build and CI
 
@@ -17,8 +17,8 @@ This file is enough to continue from the repository alone. No secrets are kept h
   (tags `v*` also publish a GitHub Release; do not tag without the owner's go-ahead).
 - The workflow builds `libfoxybox.so` (Vauth/sing-box `v1.0.0-masque`, pinned commit) with Go,
   then `./gradlew :app:assembleRelease`, signs with the release key from repository secrets,
-  uploads the artifact `FXVPN-apk` and force-pushes the APK to branch `apk-builds`.
-- Output: `FXVPN-<versionName>-arm64-v8a.apk` (arm64-v8a only; Rubah needs the arm64 binary).
+  uploads the artifact `MaryVPN-apk` and force-pushes the APK to branch `apk-builds`.
+- Output: `MaryVPN-<versionName>-arm64-v8a.apk` (arm64-v8a only; Rubah needs the arm64 binary).
 - Release builds use R8 (full mode is the AGP 8 default) with resource shrinking.
   `app/src/main/baseline-prof.txt` is a hand-written baseline profile installed by
   `androidx.profileinstaller`.
@@ -29,7 +29,7 @@ This file is enough to continue from the repository alone. No secrets are kept h
 
 ## Layout
 
-- `applicationId` `app.fx.vpn` (FX VPN fork; was `app.simorgh.vpn` upstream); Kotlin namespace
+- `applicationId` `app.fx.vpn` (Mary VPN fork; was `app.simorgh.vpn` upstream); Kotlin namespace
   stays `com.uacspoofer.mobile` because the prebuilt JNI libraries bind to it.
 - `engine/` engines, `vpn/UacVpnService.kt` the service, `core/` connection state machine and
   `VpnController`, `profiles/` configs and subscriptions, `settings/` stores.
@@ -162,7 +162,7 @@ See the bottom of this file (kept current by whoever works on it).
   filter, on-device behaviour, TCP_INFO-based fragment ACK wait on Android.
 
 ### 2026-11-27: `v2-ui` branch (UI overhaul + brand), worktree /workspace/work/simorgh-ui
-- Brand: user-visible name is **FX VPN** (Persian «FX VPN») everywhere: app label (`values` /
+- Brand: user-visible name is **Mary VPN** (Persian «Mary VPN») everywhere: app label (`values` /
   `values-fa` `app_name`), notifications, widget, share/clipboard labels, guide, about, README.
   `applicationId app.simorgh.vpn`, the Kotlin package `com.uacspoofer.mobile` and shared-pref /
   keystore names stay unchanged so updates and signing keep working. `update/` untouched.
@@ -198,7 +198,7 @@ See the bottom of this file (kept current by whoever works on it).
   their own inner layouts on the shared chrome (not rewritten row by row); device testing.
 
 ### 2026-11-28: repository
-- Source and releases live at https://github.com/iualiem061/fxvpn (update checker API, /releases/latest fallback, about page, README).
+- Source and releases live at https://github.com/iualiem061/Mary1 (update checker API, /releases/latest fallback, about page, README).
 
 ### 2026-11-28: `v4` branch
 - One servers screen: Route.CONFIGS / TOR_COUNTRIES / POW_COUNTRIES / FOXY_COUNTRIES open

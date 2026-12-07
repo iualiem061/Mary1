@@ -185,8 +185,8 @@ internal fun SettingsScreen(
     val tileAlreadyAddedMessage = homeText("Tile is already in Quick Settings", "این دکمه از قبل در تنظیمات سریع هست")
     val tileNotAddedMessage = homeText("Tile was not added", "دکمه اضافه نشد")
     val tileManualMessage = homeText(
-        "Open Quick Settings edit mode and drag FX VPN into the panel",
-        "پنل تنظیمات سریع را باز کنید. در بخش ویرایش، دکمهٔ FX VPN را به پنل بکشید.",
+        "Open Quick Settings edit mode and drag Mary VPN into the panel",
+        "پنل تنظیمات سریع را باز کنید. در بخش ویرایش، دکمهٔ Mary VPN را به پنل بکشید.",
     )
     val tileErrorMessage = homeText("Could not request the tile", "درخواست افزودن دکمه انجام نشد")
     val secretTaps = remember { mutableIntStateOf(0) }
@@ -306,7 +306,7 @@ internal fun SettingsScreen(
                 }
             }
             item(key = "version") {
-                com.uacspoofer.mobile.ui.shell.ZedVersionRow("FX VPN ${com.uacspoofer.mobile.BuildConfig.VERSION_NAME}") {
+                com.uacspoofer.mobile.ui.shell.ZedVersionRow("Mary VPN ${com.uacspoofer.mobile.BuildConfig.VERSION_NAME}") {
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastSecretTapAt.longValue < 500L) {
                         secretTaps.intValue += 1
@@ -1293,7 +1293,7 @@ private fun LanShareEndpointPanel(
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                         as android.content.ClipboardManager
                     clipboard.setPrimaryClip(
-                        android.content.ClipData.newPlainText("FX VPN ${mode.proxyType}", copyValue),
+                        android.content.ClipData.newPlainText("Mary VPN ${mode.proxyType}", copyValue),
                     )
                     copied = true
                 }
@@ -1636,7 +1636,7 @@ private fun CrashReportSettingsRow(showDivider: Boolean) {
                 copied = false
             } else {
                 context.getSystemService(ClipboardManager::class.java)
-                    ?.setPrimaryClip(ClipData.newPlainText("FX VPN crash report", payload))
+                    ?.setPrimaryClip(ClipData.newPlainText("Mary VPN crash report", payload))
                 hasReport = true
                 copied = true
             }

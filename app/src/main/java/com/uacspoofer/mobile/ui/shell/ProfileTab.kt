@@ -139,7 +139,7 @@ fun MenuRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> U
     SRow(icon, title, subtitle, onClick = onClick)
 }
 
-/** Brand wordmark (mark + FX VPN) on its black tile, with the version: top of About. */
+/** Brand wordmark (mark + Mary VPN) on its black tile, with the version: top of About. */
 @Composable
 internal fun BrandWordmarkCard() {
     Column(
@@ -150,7 +150,7 @@ internal fun BrandWordmarkCard() {
             .padding(vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(painterResource(R.drawable.brand_wordmark), "FX VPN", Modifier.height(170.dp))
+        Image(painterResource(R.drawable.brand_wordmark), "Mary VPN", Modifier.height(170.dp))
         Spacer(Modifier.height(6.dp))
         Text(
             "نسخه‌ی ${BuildConfig.VERSION_NAME} · متن‌باز (AGPL-3.0)",
@@ -178,7 +178,7 @@ internal fun AppIdentityRow() {
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("FX VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
+                Text("Mary VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
                 Text(
                     "متن‌باز · نسخه‌ی ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodySmall,

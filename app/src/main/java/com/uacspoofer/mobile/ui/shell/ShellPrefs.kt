@@ -51,10 +51,10 @@ data class ShellPrefs(
         get() = resolvedPalette()?.fa ?: "سفارشی"
 
     companion object {
-        /** The essential Minimal Black & White collection — the FX 8.2 default. */
+        /** The essential Minimal Black & White collection — the Mary 8.2 default. */
         const val PALETTE_DEFAULT = "MINIMAL"
         const val PALETTE_CUSTOM = "custom"
-        /** FX 8.1 default: the standard VPN green — protected = green. Migrates to Minimal. */
+        /** Mary 8.1 default: the standard VPN green — protected = green. Migrates to Minimal. */
         const val DEFAULT_ACCENT = 0xFF30D158
         /** Older defaults (iOS blue and the Express teal) migrate to the green. */
         val LEGACY_ACCENTS = setOf(0xFF0A84FFL, 0xFF1F7A5CL, 0xFF3ED6B0L)

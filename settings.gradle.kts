@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FXVPN"
+rootProject.name = "MaryVPN"
 include(":app")

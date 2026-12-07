@@ -36,14 +36,14 @@ android {
     ndkVersion = "26.3.11579264"
 
     defaultConfig {
-        applicationId = "app.fx.vpn"
+        applicationId = "app.mary.vpn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 14
-        versionName = "8.3.0"
+        versionCode = 15
+        versionName = "8.4.0"
 
         buildConfigField("boolean", "TV_MODE", "false")
-        // FX VPN is an independently signed fork: by default the release integrity check
+        // Mary VPN is an independently signed fork: by default the release integrity check
         // does not pin a certificate (empty = skip). To pin your own keystore, pass
         // -PsigningCertSha256=AA:BB:... (the SHA-256 of your signing certificate).
         buildConfigField(
@@ -127,13 +127,14 @@ android {
         buildConfig = true
     }
 
-    // One APK per ABI (no universal APK): FXVPN-<version>-armeabi-v7a.apk and -arm64-v8a.apk.
-    // The split list also limits the CMake build to these two ABIs.
+    // One APK per ABI plus a universal APK: MaryVPN-<version>-<abi>.apk for
+    // armeabi-v7a, arm64-v8a, x86 and x86_64 (phones, tablets, emulators, Chromebooks).
+    // The split list also limits the CMake build to these ABIs.
     splits {
         abi {
             isEnable = true
             reset()
-            include("armeabi-v7a", "arm64-v8a")
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = true
         }
     }
@@ -157,8 +158,8 @@ android {
     }
 }
 
-/** Per-ABI version codes so each split updates over the previous build: base*10 + 1 (v7a) / + 2 (v8a). */
-val abiVersionSuffix = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "universal" to 3)
+/** Per-ABI version codes so each split updates over the previous build: base*10 + suffix. */
+val abiVersionSuffix = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "universal" to 3, "x86" to 4, "x86_64" to 5)
 
 android.applicationVariants.configureEach {
     val version = versionName
@@ -168,9 +169,9 @@ android.applicationVariants.configureEach {
         val abi = apkOutput.getFilter("ABI") ?: "universal"
         apkOutput.versionCodeOverride = baseCode * 10 + (abiVersionSuffix[abi] ?: 0)
         if (gpsMockTest && buildType.name == "debug") {
-            apkOutput.outputFileName = "FXVPN-${version}-gps-mock-test-${abi}.apk"
+            apkOutput.outputFileName = "MaryVPN-${version}-gps-mock-test-${abi}.apk"
         } else if (buildType.name == "release") {
-            apkOutput.outputFileName = "FXVPN-${version}-${abi}.apk"
+            apkOutput.outputFileName = "MaryVPN-${version}-${abi}.apk"
         }
     }
 }

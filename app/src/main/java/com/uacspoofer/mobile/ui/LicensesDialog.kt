@@ -67,8 +67,8 @@ internal fun LicensesDialog(onDismiss: () -> Unit) {
             )
             Text(
                 homeText(
-                    "FX VPN is free software under AGPL-3.0.",
-                    "FX VPN نرم‌افزار آزاد با مجوز AGPL-3.0 است.",
+                    "Mary VPN is free software under AGPL-3.0.",
+                    "Mary VPN نرم‌افزار آزاد با مجوز AGPL-3.0 است.",
                 ),
                 color = UacColors.TextSecondary,
                 fontSize = 12.sp,

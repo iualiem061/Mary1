@@ -1,4 +1,4 @@
-# FX VPN — سایت لندینگ
+# Mary VPN — سایت لندینگ
 
 لندینگ تک‌صفحه‌ای فارسی/راست‌به‌چپ با کتابخانهٔ [Glisse](https://glisse.kelvinzhang.ca) (پیاده‌سازی Liquid Glass برای وب).
 

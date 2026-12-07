@@ -233,7 +233,7 @@ internal fun ServersTab(
     fun copyMarked() {
         val links = profileLinks(marked) + subs.filter { it.id in markedSubs }.map { it.url }
         if (links.isEmpty()) { toast = "موردی انتخاب نشده"; return }
-        copyToClipboard(context, "FX VPN configurations", links.joinToString("\n"))
+        copyToClipboard(context, "Mary VPN configurations", links.joinToString("\n"))
         toast = "${links.size} مورد کپی شد"
     }
 
@@ -343,7 +343,7 @@ internal fun ServersTab(
     val rowActions = RowActions(
         selecting = selecting,
         marked = marked,
-        onCopy = { id -> profileLinks(setOf(id)).firstOrNull()?.let { copyToClipboard(context, "FX VPN configuration", it); toast = "کانفیگ کپی شد" } },
+        onCopy = { id -> profileLinks(setOf(id)).firstOrNull()?.let { copyToClipboard(context, "Mary VPN configuration", it); toast = "کانفیگ کپی شد" } },
         onEdit = { id -> openEditor(id) },
         onDelete = { row -> confirm = ManageConfirm.Profile(row.profileId, row.title) },
     )
@@ -527,7 +527,7 @@ internal fun ServersTab(
                                     sub, rows.size.coerceAtLeast(sub.profileIds.size), refreshing == sub.id || refreshingAll, open,
                                     marked = if (selecting) sub.id in markedSubs else null,
                                     onMark = { markedSubs = if (sub.id in markedSubs) markedSubs - sub.id else markedSubs + sub.id },
-                                    onCopy = { copyToClipboard(context, "FX VPN subscription", sub.url); toast = "لینک اشتراک کپی شد" },
+                                    onCopy = { copyToClipboard(context, "Mary VPN subscription", sub.url); toast = "لینک اشتراک کپی شد" },
                                     onDelete = { confirm = ManageConfirm.Sub(sub) },
                                     onRefresh = {
                                         refreshing = sub.id

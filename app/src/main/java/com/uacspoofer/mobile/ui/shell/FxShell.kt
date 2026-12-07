@@ -97,7 +97,7 @@ private val DESTINATIONS = listOf(
 )
 
 /**
- * The FX 8.1 app shell: the flat standard ground with the solid dock (the ZedSecure
+ * The Mary 8.1 app shell: the flat standard ground with the solid dock (the ZedSecure
  * tab-bar posture), the five zones as content, and the full-screen pages (engine
  * settings, tools, support) pushed over it on a back stack with spring motion.
  * Edge-to-edge: the shell colors the system bars itself.

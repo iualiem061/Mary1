@@ -504,7 +504,7 @@ class UacVpnService : VpnService() {
         underlyingNetwork: Network,
     ): android.os.ParcelFileDescriptor? {
         return Builder()
-            .setSession("FX VPN Route MTU Probe")
+            .setSession("Mary VPN Route MTU Probe")
             .setBlocking(false)
             .setMtu(settings.tunMtu)
             .addAddress(settings.tunAddress, 32)

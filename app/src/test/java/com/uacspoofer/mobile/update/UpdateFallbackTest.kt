@@ -8,17 +8,17 @@ import org.junit.Test
 class UpdateFallbackTest {
     private fun json(tag: String, draft: Boolean = false, pre: Boolean = false, name: String = "") = """
         {"tag_name":"$tag","name":"$name","draft":$draft,"prerelease":$pre,"body":"notes",
-         "html_url":"https://github.com/iualiem061/fxvpn/releases/tag/$tag",
+         "html_url":"https://github.com/iualiem061/Mary1/releases/tag/$tag",
          "assets":[
            {"name":"uac-1.3.0-arm64-v8a.apk","browser_download_url":"https://x/uac.apk"},
-           {"name":"FXVPN-1.3.0-arm64-v8a.apk","browser_download_url":"https://x/fxvpn.apk"},
-           {"name":"FXVPN-1.3.0-universal.apk","browser_download_url":"https://x/u.apk"}]}
+           {"name":"MaryVPN-1.3.0-arm64-v8a.apk","browser_download_url":"https://x/maryvpn.apk"},
+           {"name":"MaryVPN-1.3.0-universal.apk","browser_download_url":"https://x/u.apk"}]}
     """.trimIndent()
 
-    @Test fun prefersFxVpnAssetAndTitleFallback() {
+    @Test fun prefersMaryVpnAssetAndTitleFallback() {
         val r = parseReleaseJson(json("v1.3.0"), APK_VARIANT_ARM64)!!
-        assertEquals("FXVPN-1.3.0-arm64-v8a.apk", r.apkName)
-        assertEquals("FX VPN 1.3.0", r.title)
+        assertEquals("MaryVPN-1.3.0-arm64-v8a.apk", r.apkName)
+        assertEquals("Mary VPN 1.3.0", r.title)
         assertEquals("1.3.0", r.version)
     }
 
@@ -36,19 +36,19 @@ class UpdateFallbackTest {
     }
 
     @Test fun redirectGivesTagAndAssetUrl() {
-        assertEquals("v1.4.2", tagFromLatestRedirect("https://github.com/iualiem061/fxvpn/releases/tag/v1.4.2"))
-        assertEquals("v1.4.2", tagFromLatestRedirect("https://github.com/iualiem061/fxvpn/releases/tag/v1.4.2/"))
-        assertNull(tagFromLatestRedirect("https://github.com/iualiem061/fxvpn/releases"))
+        assertEquals("v1.4.2", tagFromLatestRedirect("https://github.com/iualiem061/Mary1/releases/tag/v1.4.2"))
+        assertEquals("v1.4.2", tagFromLatestRedirect("https://github.com/iualiem061/Mary1/releases/tag/v1.4.2/"))
+        assertNull(tagFromLatestRedirect("https://github.com/iualiem061/Mary1/releases"))
         assertNull(tagFromLatestRedirect(null))
         val r = releaseFromTag("v1.4.2", APK_VARIANT_ARM64)!!
-        assertEquals("FXVPN-1.4.2-arm64-v8a.apk", r.apkName)
-        assertEquals("https://github.com/iualiem061/fxvpn/releases/download/v1.4.2/FXVPN-1.4.2-arm64-v8a.apk", r.apkUrl)
+        assertEquals("MaryVPN-1.4.2-arm64-v8a.apk", r.apkName)
+        assertEquals("https://github.com/iualiem061/Mary1/releases/download/v1.4.2/MaryVPN-1.4.2-arm64-v8a.apk", r.apkUrl)
         assertNull(releaseFromTag("latest", APK_VARIANT_ARM64))
         assertEquals(UpdateCheckResult.Current, decideUpdate(r, "1.4.2"))
     }
 
     @Test fun scoringNoLongerPrefersUacNames() {
-        assertEquals(120, scoreReleaseApk("FXVPN-1.3.0-arm64-v8a.apk", APK_VARIANT_ARM64))
+        assertEquals(120, scoreReleaseApk("MaryVPN-1.3.0-arm64-v8a.apk", APK_VARIANT_ARM64))
         assertEquals(100, scoreReleaseApk("uac-1.3.0-arm64-v8a.apk", APK_VARIANT_ARM64))
     }
 }

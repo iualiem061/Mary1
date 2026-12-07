@@ -161,17 +161,17 @@ class ReleaseApkSelectorTest {
     fun deviceGetsTheApkForItsAbis() {
         assertEquals(APK_VARIANT_ARM64, deviceApkVariant(arrayOf("arm64-v8a", "armeabi-v7a", "armeabi")))
         assertEquals(APK_VARIANT_ARMEABI_V7A, deviceApkVariant(arrayOf("armeabi-v7a", "armeabi")))
-        val release = listOf(asset("FXVPN-1.0.2-armeabi-v7a.apk"), asset("FXVPN-1.0.2-arm64-v8a.apk"))
-        assertEquals("FXVPN-1.0.2-arm64-v8a.apk", selectReleaseApk(release, deviceApkVariant(arrayOf("arm64-v8a", "armeabi-v7a")))?.name)
-        assertEquals("FXVPN-1.0.2-armeabi-v7a.apk", selectReleaseApk(release, deviceApkVariant(arrayOf("armeabi-v7a", "armeabi")))?.name)
+        val release = listOf(asset("MaryVPN-1.0.2-armeabi-v7a.apk"), asset("MaryVPN-1.0.2-arm64-v8a.apk"))
+        assertEquals("MaryVPN-1.0.2-arm64-v8a.apk", selectReleaseApk(release, deviceApkVariant(arrayOf("arm64-v8a", "armeabi-v7a")))?.name)
+        assertEquals("MaryVPN-1.0.2-armeabi-v7a.apk", selectReleaseApk(release, deviceApkVariant(arrayOf("armeabi-v7a", "armeabi")))?.name)
         // Only the 32-bit APK published: a 64-bit ARM phone still updates.
-        assertEquals("FXVPN-1.0.2-armeabi-v7a.apk", selectReleaseApk(release.take(1), APK_VARIANT_ARM64)?.name)
-        assertEquals("FXVPN-1.0.2-armeabi-v7a.apk", fxVpnApkName("1.0.2", APK_VARIANT_ARMEABI_V7A))
+        assertEquals("MaryVPN-1.0.2-armeabi-v7a.apk", selectReleaseApk(release.take(1), APK_VARIANT_ARM64)?.name)
+        assertEquals("MaryVPN-1.0.2-armeabi-v7a.apk", maryVpnApkName("1.0.2", APK_VARIANT_ARMEABI_V7A))
     }
 
     private fun asset(name: String) = ReleaseApkAsset(
         name = name,
-        url = "https://github.com/iualiem061/fxvpn/releases/download/2.0.5/$name",
+        url = "https://github.com/iualiem061/Mary1/releases/download/2.0.5/$name",
     )
 
     private fun tempApk(vararg entries: String): File {

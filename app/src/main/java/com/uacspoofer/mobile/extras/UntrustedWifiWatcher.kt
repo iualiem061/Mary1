@@ -186,7 +186,7 @@ internal object UntrustedWifiWatcher {
             context,
             ExtrasNotifications.ID_WIFI_CONNECT,
             "وای‌فای ناامن",
-            "به شبکهٔ وای‌فایی وصل شدید که در فهرست مورد اعتماد نیست. برای روشن کردن FX VPN لمس کنید.",
+            "به شبکهٔ وای‌فایی وصل شدید که در فهرست مورد اعتماد نیست. برای روشن کردن Mary VPN لمس کنید.",
             connectOnTap = true,
         )
     }

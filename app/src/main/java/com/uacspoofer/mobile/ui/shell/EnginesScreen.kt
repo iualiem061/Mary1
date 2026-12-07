@@ -137,7 +137,7 @@ internal fun EnginesScreen(onBack: () -> Unit, onOpen: (Route) -> Unit) {
                     RowDivider()
                     SRow(Icons.Outlined.CleaningServices, "اسکنر آی‌پی تمیز", "آی‌پی‌های سالم کلودفلر روی همین شبکه، برای کانفیگ‌های CDN") { onOpen(Route.CLEAN_IP) }
                     RowDivider()
-                    SRow(Icons.Outlined.SportsEsports, "DNS بازی", "سریع‌ترین DNS؛ فقط DNS از FX VPN می‌گذرد و پینگ بازی پایین می‌ماند") { onOpen(Route.GAME_DNS) }
+                    SRow(Icons.Outlined.SportsEsports, "DNS بازی", "سریع‌ترین DNS؛ فقط DNS از Mary VPN می‌گذرد و پینگ بازی پایین می‌ماند") { onOpen(Route.GAME_DNS) }
                 }
             }
         }

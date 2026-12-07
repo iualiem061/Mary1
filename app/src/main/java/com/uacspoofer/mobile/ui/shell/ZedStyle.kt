@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.uacspoofer.mobile.R
 
 /*
- * FX 8.3 — the ZedSecure settings language, rebuilt on the FX palette system:
+ * Mary 8.3 — the ZedSecure settings language, rebuilt on the FX palette system:
  *
  *  - SettingsHero: display title + tagline + the FX mark on a gradient blob that
  *    spins and changes shape when tapped, with the rotated decorative shape

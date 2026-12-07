@@ -104,7 +104,7 @@ import com.uacspoofer.mobile.vpn.TrafficStatsStore
 import kotlinx.coroutines.delay
 
 /*
- * FX 8.1 HOME — the ZedSecure Bento layout, extracted from the reference:
+ * Mary 8.1 HOME — the ZedSecure Bento layout, extracted from the reference:
  *
  *  - The scroll column is a stack of solid bento blocks with generous 12dp gaps:
  *    the hero status card (state word + location row with the real flag asset +
@@ -188,7 +188,7 @@ private fun HomeTopBar() {
             Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(sx.accentDeep).padding(5.dp),
         )
         Spacer(Modifier.width(10.dp))
-        Text("FX VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
+        Text("Mary VPN", style = MaterialTheme.typography.titleLarge.fxEmphasized())
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { ShellPrefsStore.get(context).toggleTheme() }) {
             Icon(Icons.Outlined.Palette, "تغییر پوسته", tint = LocalSx.current.textDim)

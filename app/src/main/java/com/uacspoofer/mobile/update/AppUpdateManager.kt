@@ -66,7 +66,7 @@ internal class AppUpdateManager(context: Context) {
             readTimeout = NETWORK_TIMEOUT_MS
             requestMethod = "GET"
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "FXVPN/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "MaryVPN/${BuildConfig.VERSION_NAME}")
         }
         try {
             val status = connection.responseCode
@@ -83,7 +83,7 @@ internal class AppUpdateManager(context: Context) {
             readTimeout = NETWORK_TIMEOUT_MS
             instanceFollowRedirects = false
             requestMethod = "HEAD"
-            setRequestProperty("User-Agent", "FXVPN/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "MaryVPN/${BuildConfig.VERSION_NAME}")
         }
         try {
             connection.responseCode
@@ -105,9 +105,9 @@ internal class AppUpdateManager(context: Context) {
         val downloadManager = appContext.getSystemService(DownloadManager::class.java)
             ?: error("Android Download Manager is unavailable")
         val safeVersion = release.version.replace(Regex("[^0-9A-Za-z._-]"), "_")
-        val fileName = "FXVPN-$safeVersion-${System.currentTimeMillis()}.apk"
+        val fileName = "MaryVPN-$safeVersion-${System.currentTimeMillis()}.apk"
         val request = DownloadManager.Request(Uri.parse(release.apkUrl))
-            .setTitle("FX VPN ${release.version}")
+            .setTitle("Mary VPN ${release.version}")
             .setDescription("Downloading the verified GitHub release")
             .setMimeType(APK_MIME_TYPE)
             .setAllowedOverMetered(true)
@@ -138,7 +138,7 @@ internal class AppUpdateManager(context: Context) {
         }
     }
 
-    /** The release APK that matches this device's ABIs (arm64-v8a preferred, else armeabi-v7a). */
+    /** The release APK that matches this device's ABIs (its own ABI first, 64-bit ARM falls back to armeabi-v7a). */
     private fun resolveInstalledApkVariant(): String {
         if (BuildConfig.TV_MODE) return APK_VARIANT_TV
         return deviceApkVariant(Build.SUPPORTED_ABIS)
@@ -159,9 +159,9 @@ internal class AppUpdateManager(context: Context) {
     }
 
     companion object {
-        internal const val REPOSITORY_URL = "https://github.com/iualiem061/fxvpn"
+        internal const val REPOSITORY_URL = "https://github.com/iualiem061/Mary1"
         internal const val RELEASES_URL = "$REPOSITORY_URL/releases"
-        private const val LATEST_RELEASE_API = "https://api.github.com/repos/iualiem061/fxvpn/releases/latest"
+        private const val LATEST_RELEASE_API = "https://api.github.com/repos/iualiem061/Mary1/releases/latest"
         private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
         private const val PREFERENCES_NAME = "app_update_state"
         private const val NETWORK_TIMEOUT_MS = 12_000
@@ -218,7 +218,7 @@ internal fun parseReleaseJson(jsonText: String, installedVariant: String): AppRe
     return AppRelease(
         version = version,
         tagName = tagName,
-        title = root.optString("name").ifBlank { "FX VPN $version" },
+        title = root.optString("name").ifBlank { "Mary VPN $version" },
         notes = root.optString("body"),
         apkName = apk.name,
         apkUrl = apk.url,
@@ -229,11 +229,11 @@ internal fun parseReleaseJson(jsonText: String, installedVariant: String): AppRe
 /** Release built from a tag alone (API unreachable): the asset follows the published name pattern. */
 internal fun releaseFromTag(tag: String, installedVariant: String): AppRelease? {
     val version = extractVersion(tag) ?: return null
-    val name = fxVpnApkName(version, installedVariant)
+    val name = maryVpnApkName(version, installedVariant)
     return AppRelease(
         version = version,
         tagName = tag,
-        title = "FX VPN $version",
+        title = "Mary VPN $version",
         notes = "",
         apkName = name,
         apkUrl = releaseDownloadUrl(AppUpdateManager.REPOSITORY_URL, tag, name),

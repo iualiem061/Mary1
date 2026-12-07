@@ -32,7 +32,7 @@ internal fun TamperScreen() {
         ) {
             Icon(Icons.Outlined.GppBad, null, tint = UacColors.ErrorRed, modifier = Modifier.size(56.dp))
             Spacer(Modifier.height(18.dp))
-            Text("این نسخه‌ی رسمی FX VPN نیست", color = UacColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text("این نسخه‌ی رسمی Mary VPN نیست", color = UacColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
                 "این برنامه تغییر داده شده یا زیر ابزار نفوذ اجرا می‌شود و برای امنیت تو اتصال غیرفعال است.",
@@ -40,7 +40,7 @@ internal fun TamperScreen() {
             )
             Spacer(Modifier.height(22.dp))
             Text(
-                "نسخه‌ی اصلی را فقط از مخزن رسمی FX VPN بگیر.",
+                "نسخه‌ی اصلی را فقط از مخزن رسمی Mary VPN بگیر.",
                 color = UacColors.NeonMagenta,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,

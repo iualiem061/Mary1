@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * FX 8.2 personalization: the five palette collections of the reference sheet —
+ * Mary 8.2 personalization: the five palette collections of the reference sheet —
  * Minimal Black & White (essential), Masculine, Feminine, Luxury, Fusion — plus the
  * skin, the connect style, the type scale/density and the motion budget.
  */

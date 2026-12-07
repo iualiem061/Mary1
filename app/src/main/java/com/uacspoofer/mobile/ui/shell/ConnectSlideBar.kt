@@ -83,7 +83,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * FX 8.2 — the ZedSecure connect control, ported faithfully:
+ * Mary 8.2 — the ZedSecure connect control, ported faithfully:
  * the Bento slide bar (the wave track, the knob that rides the sine, the 72%
  * drag threshold, the squash haptics, the busy dash animation, RTL-aware) plus
  * the ZedSecure button bar, selectable in personalization.
